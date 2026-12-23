@@ -102,28 +102,28 @@
 
 @media (max-width: 1099px) {
   .projects-ascent__layout {
-    grid-template-columns: minmax(10.5rem, 0.74fr) minmax(20rem, 1.48fr) minmax(11.5rem, 0.84fr);
-    gap: 0.7rem 0.75rem;
+    grid-template-columns: minmax(14rem, 0.9fr) minmax(18rem, 1.15fr);
+    gap: 0.8rem 1rem;
     width: calc(100% - 1.3rem);
+    padding-top: 4.8rem;
   }
 
   .project-pass__select img {
-    height: min(26.5rem, calc(var(--ascent-stage) - 8.6rem));
+    object-fit: contain;
   }
 }
 
 @media (max-width: 899px) {
   .projects-ascent__layout {
     grid-template-columns: 1fr;
-    grid-template-rows: auto auto auto auto;
+    grid-template-rows: auto auto minmax(0, 1fr);
     grid-template-areas:
       "intro"
-      "image"
       "copy"
-      "tech";
-    gap: 0.5rem;
+      "image";
+    gap: 0.55rem;
     width: calc(100% - 1.15rem);
-    padding: 0.55rem 0 0.6rem;
+    padding: 4.6rem 0 0.7rem;
   }
 
   .projects-ascent__intro {
@@ -164,57 +164,45 @@
   }
 
   .project-pass {
-    top: 0.35rem;
-    width: min(28rem, 100%);
+    top: 0;
+    width: 100%;
+    height: 100%;
   }
 
   .project-pass__select img {
-    height: min(58vw, 15.4rem);
+    object-fit: contain;
   }
 
-  .project-tech,
   .project-detail {
     align-self: stretch;
-    padding: 0.58rem 0.72rem 0.62rem;
+    padding: 0.7rem 0.78rem 0.75rem;
   }
 
-  .project-tech__kicker,
   .project-detail__kicker {
     margin-bottom: 0.32rem;
   }
 
   .project-detail__title {
-    font-size: 0.98rem;
-  }
-
-  .project-tech__learn {
-    display: -webkit-box;
-    margin-top: 0.38rem;
-    overflow: hidden;
-    font-size: 0.62rem;
-    line-height: 1.4;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+    font-size: 1.12rem;
   }
 
   .project-detail__desc {
-    margin-top: 0.32rem;
-    font-size: 0.66rem;
+    margin-top: 0.38rem;
+    max-width: none;
+    font-size: 0.72rem;
     line-height: 1.42;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 
-  .project-detail__learn {
-    margin-top: 0.32rem;
-    font-size: 0.62rem;
-    line-height: 1.4;
+  .project-detail__more {
+    margin-top: 0.65rem;
   }
 
-  .project-tech__stack {
-    margin-top: 0.42rem;
-  }
-
-  .project-detail__links {
-    margin-top: 0.42rem;
+  .project-case__body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(12rem, 1fr);
+    padding: 0.8rem;
   }
 }
 

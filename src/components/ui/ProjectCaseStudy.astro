@@ -1,0 +1,51 @@
+---
+import { projects } from "../../data/projects";
+
+const current = projects[0];
+---
+
+<div id="project-case" class="project-case" hidden>
+  <div class="project-case__window" role="dialog" aria-modal="true" aria-labelledby="project-case-title">
+    <header class="project-case__chrome">
+      <span class="experience-doc__dots" aria-hidden="true"></span>
+      <p class="project-case__route font-fira">
+        <span>jonathanrivera.dev/proyectos</span>
+        <span id="project-case-route">{current.route}</span>
+      </p>
+      <button type="button" id="project-case-close" class="project-case__close font-fira">Cerrar</button>
+    </header>
+
+    <div class="project-case__body">
+      <div class="project-case__copy">
+        <p class="project-case__kicker font-fira">// Ficha completa</p>
+        <p class="project-case__meta font-fira">
+          <span id="project-case-index">01 / 04</span>
+          <span id="project-case-period">{current.period}</span>
+        </p>
+        <h3 id="project-case-title" class="project-case__title font-fira">{current.title}</h3>
+        <p class="project-case__category font-fira">
+          <span id="project-case-category">{current.category}</span>
+          <span id="project-case-level">{current.level}</span>
+        </p>
+        <p id="project-case-desc" class="project-case__desc font-fira">{current.desc}</p>
+        <p id="project-case-learn" class="project-case__learn font-fira">{current.learn}</p>
+        <ul id="project-case-stack" class="project-case__stack font-fira" aria-label="Tecnologías del proyecto">
+          {current.stack.map((item) => <li>{item}</li>)}
+        </ul>
+        <div id="project-case-links" class="project-case__links">
+          {
+            current.links.map((link) => (
+              <a class="project-detail__link font-fira" href={link.href} target="_blank" rel="noopener noreferrer">
+                {link.label}
+              </a>
+            ))
+          }
+        </div>
+      </div>
+
+      <figure class="project-case__media">
+        <img id="project-case-image" src={current.image} alt={current.imageAlt} />
+      </figure>
+    </div>
+  </div>
+</div>

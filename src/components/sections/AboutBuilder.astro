@@ -111,15 +111,19 @@ import BrowserChrome from "../layout/BrowserChrome.astro";
             <nav
               id="block-nav"
               aria-label="Explorar secciones del portafolio"
-              class="builder-layout__nav wf-box spotlight-card w-full max-w-[270px] rounded-xl p-4 sm:p-5 will-change-transform"
+              class="builder-layout__nav wf-box spotlight-card w-full rounded-xl p-4 sm:p-5 will-change-transform"
             >
               <div class="wf-outline"></div>
               <span class="wf-tag">&lt;nav class="section-links"&gt;</span>
-              <p class="font-jetbrains text-[10px] tracking-[0.2em] uppercase text-zinc-400 mb-3.5">
-                // CONÓCEME MEJOR
+              <p class="about-nav__lead font-jetbrains">
+                Cada bloque abre una parte del portafolio: roles y entregas, fichas de proyecto, herramientas, método de trabajo y formación reciente.
               </p>
-              <ul class="space-y-2.5 font-jetbrains text-xs">
-                {aboutLinks.map((link) => <AboutNavLink href={link.href} label={link.label} />)}
+              <ul class="about-nav__list font-jetbrains">
+                {
+                  aboutLinks.map((link) => (
+                    <AboutNavLink href={link.href} label={link.label} description={link.description} />
+                  ))
+                }
               </ul>
             </nav>
           </div>

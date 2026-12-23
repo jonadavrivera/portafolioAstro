@@ -45,19 +45,19 @@ const current = projects[0];
         </div>
       </header>
 
-      <aside id="project-tech" class="project-tech" aria-live="polite" data-project={current.id}>
-        <p class="project-tech__kicker font-fira">Ficha técnica</p>
-        <p class="project-tech__meta font-fira">
-          <span id="project-tech-index">01 / 04</span>
-          <span id="project-tech-period">{current.period}</span>
+      <article id="project-detail" class="project-detail" aria-live="polite" data-project={current.id}>
+        <p class="project-detail__kicker font-fira">Proyecto</p>
+        <p class="project-detail__meta font-fira">
+          <span id="project-detail-index">01 / 04</span>
+          <span id="project-detail-period">{current.period}</span>
         </p>
-        <p id="project-tech-category" class="project-tech__category font-fira">{current.category}</p>
-        <p id="project-tech-route" class="project-tech__route font-fira">{current.route}</p>
-        <p id="project-tech-learn" class="project-tech__learn font-fira">{current.learn}</p>
-        <ul id="project-tech-stack" class="project-tech__stack font-fira" aria-label="Tecnologías del proyecto activo">
-          {current.stack.map((item) => <li>{item}</li>)}
-        </ul>
-      </aside>
+        <h3 id="project-detail-title" class="project-detail__title font-fira">{current.shortTitle}</h3>
+        <p id="project-detail-text" class="project-detail__desc font-fira">{current.desc}</p>
+        <button type="button" id="project-detail-more" class="project-detail__more font-fira">
+          Ver información completa
+        </button>
+        <p class="projects-ascent__hint font-fira">Scroll · el proyecto avanza solo · ← →</p>
+      </article>
 
       <div
         class="projects-ascent__pass"
@@ -67,23 +67,6 @@ const current = projects[0];
       >
         {projects.map((project) => <ProjectPass project={project} />)}
       </div>
-
-      <article id="project-detail" class="project-detail" aria-live="polite" data-project={current.id}>
-        <p class="project-detail__kicker font-fira">Proyecto</p>
-        <h3 id="project-detail-title" class="project-detail__title font-fira">{current.title}</h3>
-        <p id="project-detail-desc" class="project-detail__desc font-fira">{current.desc}</p>
-        <p id="project-detail-learn" class="project-detail__learn font-fira">{current.learn}</p>
-        <div id="project-detail-links" class="project-detail__links">
-          {
-            current.links.map((link) => (
-              <a class="project-detail__link font-fira" href={link.href} target="_blank" rel="noopener noreferrer">
-                {link.label}
-              </a>
-            ))
-          }
-        </div>
-        <p class="projects-ascent__hint font-fira">Scroll · el proyecto avanza solo · ← →</p>
-      </article>
     </div>
   </div>
 </section>

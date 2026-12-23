@@ -169,6 +169,7 @@ export function initNavigation() {
     toggleBtn.setAttribute("aria-label", "Cerrar menú");
     card.setAttribute("aria-hidden", "false");
     card.classList.add("is-open");
+    pill.classList.add("is-open");
     pathLink.setAttribute("tabindex", "0");
 
     gsap.set([backdrop, card, pillLeft], { pointerEvents: "auto" });
@@ -223,6 +224,7 @@ export function initNavigation() {
     toggleBtn.setAttribute("aria-label", "Abrir menú de navegación (Ctrl + K)");
     card.setAttribute("aria-hidden", "true");
     card.classList.remove("is-open");
+    pill.classList.remove("is-open");
     pathLink.setAttribute("tabindex", "-1");
 
     activeTl = gsap.timeline({

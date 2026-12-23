@@ -225,12 +225,16 @@ export function initProjectsGallery() {
   const canvas = document.getElementById("projects-webgl");
   const pass = section && section.querySelector("[data-projects-pass]");
   const detail = document.getElementById("project-detail");
-  const tech = document.getElementById("project-tech");
   const cards = Array.from(document.querySelectorAll(".project-pass"));
   const filters = Array.from(document.querySelectorAll(".projects-ascent__filter"));
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const caseStudy = document.getElementById("project-case");
+  const caseClose = document.getElementById("project-case-close");
+  const moreButton = document.getElementById("project-detail-more");
+  const macWindow = document.getElementById("mac-window");
+  const termNav = document.querySelector(".term-nav");
 
-  if (!section || !pass || !detail || !tech || !cards.length || !macBody) return null;
+  if (!section || !pass || !detail || !cards.length || !macBody) return null;
 
   if (gsap && ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
 
@@ -241,21 +245,28 @@ export function initProjectsGallery() {
   let trigger = null;
 
   const ui = {
-    index: document.getElementById("project-tech-index"),
-    period: document.getElementById("project-tech-period"),
-    category: document.getElementById("project-tech-category"),
-    route: document.getElementById("project-tech-route"),
+    index: document.getElementById("project-detail-index"),
+    period: document.getElementById("project-detail-period"),
     title: document.getElementById("project-detail-title"),
-    learn: document.getElementById("project-detail-learn"),
-    techLearn: document.getElementById("project-tech-learn"),
-    desc: document.getElementById("project-detail-desc"),
-    stack: document.getElementById("project-tech-stack"),
-    links: document.getElementById("project-detail-links"),
+    text: document.getElementById("project-detail-text"),
     level: document.getElementById("projects-level"),
     levelTotal: document.getElementById("projects-level-total"),
     levelName: document.getElementById("projects-level-name"),
     meter: document.getElementById("projects-ascent-progress"),
+    caseIndex: document.getElementById("project-case-index"),
+    casePeriod: document.getElementById("project-case-period"),
+    caseCategory: document.getElementById("project-case-category"),
+    caseLevel: document.getElementById("project-case-level"),
+    caseRoute: document.getElementById("project-case-route"),
+    caseTitle: document.getElementById("project-case-title"),
+    caseLearn: document.getElementById("project-case-learn"),
+    caseDesc: document.getElementById("project-case-desc"),
+    caseStack: document.getElementById("project-case-stack"),
+    caseLinks: document.getElementById("project-case-links"),
+    caseImage: document.getElementById("project-case-image"),
   };
+  let caseOpen = false;
+  let caseTl = null;
 
   function isMobile() {
     return window.innerWidth < 900;
@@ -277,23 +288,30 @@ export function initProjectsGallery() {
     const visibleIndex = Math.max(0, list.findIndex((item) => item.dataset.project === id));
 
     detail.dataset.project = id;
-    tech.dataset.project = id;
     if (ui.index) ui.index.textContent = pad(visibleIndex + 1) + " / " + pad(list.length);
     if (ui.period) ui.period.textContent = card.dataset.period || "";
-    if (ui.category) ui.category.textContent = card.dataset.category || "";
-    if (ui.route) ui.route.textContent = card.dataset.route || "";
-    if (ui.title) ui.title.textContent = card.dataset.title || "";
-    if (ui.learn) ui.learn.textContent = card.dataset.learn || "";
-    if (ui.techLearn) ui.techLearn.textContent = card.dataset.learn || "";
-    if (ui.desc) ui.desc.textContent = card.dataset.desc || "";
+    if (ui.title) ui.title.textContent = card.dataset.shortTitle || card.dataset.title || "";
+    if (ui.text) ui.text.textContent = card.dataset.desc || card.dataset.text || "";
     if (ui.level) ui.level.textContent = pad(visibleIndex + 1);
     if (ui.levelTotal) ui.levelTotal.textContent = pad(list.length);
     if (ui.levelName) ui.levelName.textContent = card.dataset.level || "";
-    if (ui.stack) {
-      ui.stack.innerHTML = stack.map((item) => "<li>" + item + "</li>").join("");
+    if (ui.caseIndex) ui.caseIndex.textContent = pad(visibleIndex + 1) + " / " + pad(list.length);
+    if (ui.casePeriod) ui.casePeriod.textContent = card.dataset.period || "";
+    if (ui.caseCategory) ui.caseCategory.textContent = card.dataset.category || "";
+    if (ui.caseLevel) ui.caseLevel.textContent = card.dataset.level || "";
+    if (ui.caseRoute) ui.caseRoute.textContent = card.dataset.route || "";
+    if (ui.caseTitle) ui.caseTitle.textContent = card.dataset.title || "";
+    if (ui.caseLearn) ui.caseLearn.textContent = card.dataset.learn || "";
+    if (ui.caseDesc) ui.caseDesc.textContent = card.dataset.desc || "";
+    if (ui.caseImage) {
+      ui.caseImage.src = card.dataset.image || "";
+      ui.caseImage.alt = card.dataset.alt || "";
     }
-    if (ui.links) {
-      ui.links.innerHTML = links
+    if (ui.caseStack) {
+      ui.caseStack.innerHTML = stack.map((item) => "<li>" + item + "</li>").join("");
+    }
+    if (ui.caseLinks) {
+      ui.caseLinks.innerHTML = links
         .map(
           (item) =>
             '<a class="project-detail__link font-fira" href="' +
@@ -304,6 +322,106 @@ export function initProjectsGallery() {
         )
         .join("");
     }
+  }
+
+  function readCaseFlip(media) {
+    const source = document.querySelector(".project-pass.is-current");
+    if (!source || !media) return null;
+    const from = source.getBoundingClientRect();
+    const to = media.getBoundingClientRect();
+    if (from.width < 8 || from.height < 8 || to.width < 8 || to.height < 8) return null;
+    return {
+      x: from.left + from.width / 2 - (to.left + to.width / 2),
+      y: from.top + from.height / 2 - (to.top + to.height / 2),
+      scale: Math.max(0.28, Math.min(from.width / to.width, from.height / to.height)),
+    };
+  }
+
+  function setCaseOpen(open) {
+    if (!caseStudy) return;
+    if (caseTl) {
+      caseTl.kill();
+      caseTl = null;
+    }
+
+    const chrome = caseStudy.querySelector(".project-case__chrome");
+    const media = caseStudy.querySelector(".project-case__media");
+    const copyBits = caseStudy.querySelectorAll(".project-case__copy > *");
+    const sourceCard = document.querySelector(".project-pass.is-current");
+    const sourceRect = open && sourceCard ? sourceCard.getBoundingClientRect() : null;
+    caseOpen = open;
+
+    if (macWindow) macWindow.classList.toggle("is-case-open", open);
+    if (termNav) termNav.classList.toggle("is-case-open", open);
+    macBody.classList.toggle("is-case-locked", open);
+
+    if (open) {
+      caseStudy.hidden = false;
+      if (caseClose) caseClose.focus();
+      if (!gsap || reduceMotion) return;
+
+      const to = media ? media.getBoundingClientRect() : null;
+      const flip =
+        sourceRect && to && to.width > 8 && to.height > 8
+          ? {
+              x: sourceRect.left + sourceRect.width / 2 - (to.left + to.width / 2),
+              y: sourceRect.top + sourceRect.height / 2 - (to.top + to.height / 2),
+              scale: Math.max(0.28, Math.min(sourceRect.width / to.width, sourceRect.height / to.height)),
+            }
+          : null;
+
+      gsap.set(caseStudy, { autoAlpha: 0 });
+      if (media) {
+        gsap.set(media, {
+          x: flip ? flip.x : 36,
+          y: flip ? flip.y : 18,
+          scale: flip ? flip.scale : 0.92,
+          autoAlpha: 1,
+          transformOrigin: "50% 50%",
+        });
+      }
+
+      caseTl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      caseTl
+        .to(caseStudy, { autoAlpha: 1, duration: 0.34 })
+        .fromTo(chrome, { y: -18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.42 }, 0.06)
+        .to(media, { x: 0, y: 0, scale: 1, duration: 0.78, ease: "power4.out" }, 0.02)
+        .fromTo(
+          copyBits,
+          { x: -22, y: 14, autoAlpha: 0 },
+          { x: 0, y: 0, autoAlpha: 1, duration: 0.48, stagger: 0.042 },
+          0.18
+        );
+      return;
+    }
+
+    const finishClose = () => {
+      caseStudy.hidden = true;
+      if (gsap) gsap.set([caseStudy, chrome, media, copyBits], { clearProps: "all" });
+      if (moreButton) moreButton.focus();
+    };
+
+    if (!gsap || reduceMotion) {
+      finishClose();
+      return;
+    }
+
+    const flip = readCaseFlip(media);
+    caseTl = gsap.timeline({
+      defaults: { ease: "power2.in" },
+      onComplete: finishClose,
+    });
+    caseTl
+      .to(copyBits, { x: -12, y: 8, autoAlpha: 0, duration: 0.18, stagger: 0.016 })
+      .to(
+        media,
+        flip
+          ? { x: flip.x, y: flip.y, scale: flip.scale, duration: 0.4, ease: "power3.inOut" }
+          : { x: 24, scale: 0.96, autoAlpha: 0, duration: 0.22 },
+        0
+      )
+      .to(chrome, { y: -12, autoAlpha: 0, duration: 0.18 }, 0.04)
+      .to(caseStudy, { autoAlpha: 0, duration: 0.26 }, 0.16);
   }
 
   function paintActive(id) {
@@ -340,7 +458,7 @@ export function initProjectsGallery() {
 
     gsap.ticker.wake();
     gsap.fromTo(
-      [tech, detail],
+      detail,
       { opacity: 0.35, y: 8 },
       { opacity: 1, y: 0, duration: 0.32, ease: "power3.out" }
     );
@@ -359,6 +477,9 @@ export function initProjectsGallery() {
     const step = isMobile() ? 0.86 : 0.7;
     section.style.setProperty("--ascent-stage", height + "px");
     section.style.setProperty("--ascent-scroll", Math.round(height * step * Math.max(1, count - 0.2)) + "px");
+    const chrome = 36;
+    const imageHeight = Math.max(160, Math.round((pass.clientHeight || height * 0.62) - chrome));
+    section.style.setProperty("--pass-image", imageHeight + "px");
   }
 
   function applyProgress(progress) {
@@ -465,7 +586,7 @@ export function initProjectsGallery() {
   }
 
   function showFinalState() {
-    section.querySelectorAll(".projects-ascent__intro, .project-tech, .project-pass, .project-detail").forEach((el) => {
+    section.querySelectorAll(".projects-ascent__intro, .project-pass, .project-detail").forEach((el) => {
       el.style.opacity = "1";
       el.style.visibility = "visible";
     });
@@ -486,9 +607,9 @@ export function initProjectsGallery() {
     const intro = section.querySelector(".projects-ascent__intro");
     gsap.fromTo(intro, { y: 18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.55, ease: "power3.out" });
     gsap.fromTo(
-      [tech, detail],
+      detail,
       { y: 14, autoAlpha: 0 },
-      { y: 0, autoAlpha: 1, duration: 0.45, stagger: 0.08, ease: "power3.out" }
+      { y: 0, autoAlpha: 1, duration: 0.45, ease: "power3.out" }
     );
     gsap.fromTo(
       visibleCards(),
@@ -528,7 +649,25 @@ export function initProjectsGallery() {
     button.addEventListener("click", () => applyFilter(button.dataset.filter));
   });
 
+  if (moreButton) {
+    moreButton.addEventListener("click", () => {
+      const card = cards.find((item) => item.dataset.project === currentId);
+      if (card) fillDetail(card);
+      setCaseOpen(true);
+    });
+  }
+
+  if (caseClose) caseClose.addEventListener("click", () => setCaseOpen(false));
+
+  document.addEventListener("keydown", (event) => {
+    if (caseOpen && event.key === "Escape") {
+      event.preventDefault();
+      setCaseOpen(false);
+    }
+  });
+
   section.addEventListener("keydown", (event) => {
+    if (caseOpen) return;
     if (event.key === "ArrowRight" || event.key === "ArrowDown") {
       event.preventDefault();
       move(1);
@@ -602,6 +741,7 @@ export function initProjectsGallery() {
     scene,
     kill() {
       if (fallbackId) window.clearTimeout(fallbackId);
+      if (caseTl) caseTl.kill();
       if (trigger) trigger.kill();
       observer.disconnect();
       if (scene) scene.kill();

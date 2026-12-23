@@ -2,6 +2,7 @@
 import CoreOverlays from "../layout/CoreOverlays.astro";
 import HudIndicators from "../layout/HudIndicators.astro";
 import ContactDialog from "../layout/ContactDialog.astro";
+import ProjectCaseStudy from "../ui/ProjectCaseStudy.astro";
 import HeroIntro from "./HeroIntro.astro";
 import AboutBuilder from "./AboutBuilder.astro";
 import ExperienceSection from "./ExperienceSection.astro";
@@ -20,22 +21,23 @@ import SectionBreak from "../ui/SectionBreak.astro";
   <div id="mac-stage" class="fixed inset-0 z-30 pointer-events-none flex items-center justify-center">
     <main id="mac-window" class="pointer-events-none flex flex-col overflow-hidden">
       <AboutBuilder>
-        <SectionBreak label="GET /experiencia · siguiente ruta" />
+        <SectionBreak label="GET /experiencia" />
 
         <div id="mac-portfolio-content" class="w-full pb-16">
           <ExperienceSection />
-          <SectionBreak label="GET /proyectos · siguiente ruta" />
+          <SectionBreak label="GET /proyectos" />
           <ProjectsSection />
-          <SectionBreak label="GET /tecnologias · siguiente ruta" />
+          <SectionBreak label="GET /tecnologias" />
           <TechnologiesSection />
-          <SectionBreak label="GET /proceso · siguiente ruta" />
+          <SectionBreak label="GET /proceso" />
           <ProcessSection />
-          <SectionBreak label="GET /formacion · siguiente ruta" />
+          <SectionBreak label="GET /formacion" />
           <FormationSection />
           <ContactSection />
         </div>
       </AboutBuilder>
       <ContactDialog />
+      <ProjectCaseStudy />
     </main>
   </div>
 
