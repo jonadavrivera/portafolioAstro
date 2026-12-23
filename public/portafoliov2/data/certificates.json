@@ -1,0 +1,28 @@
+{
+  "certificates": [
+    {
+      "id": "maestria-unir",
+      "title": "Maestría en Dirección e Ingeniería en Sitios Web",
+      "issuer": "UNIR México",
+      "description": "Posgrado en dirección e ingeniería de sitios web.",
+      "image": "assets/images/certificados/maestria-unir.svg",
+      "alt": "Tarjeta de la maestría en Dirección e Ingeniería en Sitios Web, UNIR México"
+    },
+    {
+      "id": "digital-pm-miu",
+      "title": "Certificado en Digital Project Management",
+      "issuer": "MIU City University Miami",
+      "description": "Certificado en gestión de proyectos digitales.",
+      "image": "assets/images/certificados/digital-pm-miu.svg",
+      "alt": "Tarjeta del certificado en Digital Project Management, MIU City University Miami"
+    },
+    {
+      "id": "ingenieria-utc",
+      "title": "Ingeniería en Sistemas Computacionales",
+      "issuer": "Universidad Tres Culturas",
+      "description": "Formación universitaria en sistemas computacionales.",
+      "image": "assets/images/certificados/ingenieria-utc.svg",
+      "alt": "Tarjeta de Ingeniería en Sistemas Computacionales, Universidad Tres Culturas"
+    }
+  ]
+}

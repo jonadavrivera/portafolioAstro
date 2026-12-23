@@ -1,0 +1,29 @@
+---
+import { processCards, processSteps } from "../../data/process";
+import WorkCard from "../ui/WorkCard.astro";
+---
+
+<section id="proceso" class="work-pipeline" aria-labelledby="proceso-title">
+  <div class="work-pipeline__layout">
+    <header class="work-pipeline__intro">
+      <p class="work-pipeline__kicker font-fira">// 05 · PIPELINE</p>
+      <h2 id="proceso-title" class="work-pipeline__title font-fira">PROCESO DE TRABAJO</h2>
+      <p class="work-pipeline__lead font-fira">Así estructuro cada proyecto: claridad en el proceso, servicios definidos y un enfoque que asegura resultados reales.</p>
+    </header>
+
+    <ol class="work-pipeline__steps" aria-label="Etapas del proceso">
+      {
+        processSteps.map((step) => (
+          <li class:list={["work-step", { "is-active": step.active }]} data-work-step={step.id}>
+            <span>{step.index}</span>
+            <strong>{step.label}</strong>
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="work-pipeline__cards">
+      {processCards.map((card) => <WorkCard title={card.title} text={card.text} items={card.items} />)}
+    </div>
+  </div>
+</section>

@@ -1,0 +1,19 @@
+---
+interface Props {
+  href: string;
+  label: string;
+}
+
+const { href, label } = Astro.props;
+---
+
+<li>
+  <a
+    href={href}
+    data-target-label={label}
+    class="nav-link-item group flex items-center justify-between text-zinc-300 hover:text-white transition"
+  >
+    <span>{label}</span>
+    <span class="text-zinc-500 group-hover:text-white group-hover:translate-x-1 transition-all">→</span>
+  </a>
+</li>

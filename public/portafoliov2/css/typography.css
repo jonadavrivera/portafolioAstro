@@ -1,0 +1,23 @@
+/* ========================================
+   TYPOGRAPHY
+======================================== */
+
+.font-instrument {
+  font-family: var(--font-display);
+}
+
+.font-jetbrains,
+.font-inter,
+.font-fira {
+  font-family: var(--font-ui);
+}
+
+.outline-text {
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.3);
+  color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.55);
+  outline-offset: 3px;
+}

@@ -1,0 +1,13 @@
+---
+interface Props {
+  label: string;
+}
+
+const { label } = Astro.props;
+---
+
+<div class="about-experience-break" aria-hidden="true">
+  <span class="about-experience-break__line"></span>
+  <p class="about-experience-break__label font-fira">{label}</p>
+  <span class="about-experience-break__line"></span>
+</div>

@@ -1,0 +1,89 @@
+---
+import { projects } from "../../data/projects";
+import ProjectPass from "../ui/ProjectPass.astro";
+
+const current = projects[0];
+---
+
+<section id="proyectos" class="projects-ascent" aria-labelledby="proyectos-title" tabindex="0">
+  <div class="projects-ascent__stage">
+    <div class="projects-ascent__atmosphere" aria-hidden="true">
+      <div class="projects-ascent__glow"></div>
+      <div class="projects-ascent__rings"></div>
+      <div class="projects-ascent__beam"></div>
+      <ol class="projects-ascent__marks font-fira">
+        <li>01</li>
+        <li>02</li>
+        <li>03</li>
+        <li>04</li>
+      </ol>
+    </div>
+    <canvas id="projects-webgl" class="projects-ascent__canvas" aria-hidden="true"></canvas>
+
+    <div class="projects-ascent__layout">
+      <header class="projects-ascent__intro">
+        <div class="projects-ascent__intro-copy">
+          <p class="projects-ascent__kicker font-fira">// 03 · CRECIMIENTO</p>
+          <h2 id="proyectos-title" class="projects-ascent__title font-fira">CADA PROYECTO SUMA UN NIVEL</h2>
+        </div>
+        <div class="projects-ascent__intro-side">
+          <p class="projects-ascent__level font-fira">
+            <span id="projects-level">01</span>
+            <span aria-hidden="true">/</span>
+            <span id="projects-level-total">04</span>
+            <span id="projects-level-name">Primer ciclo en producción</span>
+          </p>
+          <div class="projects-ascent__meter" aria-hidden="true">
+            <span id="projects-ascent-progress" class="projects-ascent__meter-fill"></span>
+          </div>
+          <div class="projects-ascent__filters" role="tablist" aria-label="Filtrar proyectos por tipo">
+            <button type="button" class="projects-ascent__filter is-active" data-filter="todos" role="tab" aria-selected="true">Todos</button>
+            <button type="button" class="projects-ascent__filter" data-filter="movil" role="tab" aria-selected="false">Móvil</button>
+            <button type="button" class="projects-ascent__filter" data-filter="web" role="tab" aria-selected="false">Web</button>
+            <button type="button" class="projects-ascent__filter" data-filter="plataforma" role="tab" aria-selected="false">Plataforma</button>
+          </div>
+        </div>
+      </header>
+
+      <aside id="project-tech" class="project-tech" aria-live="polite" data-project={current.id}>
+        <p class="project-tech__kicker font-fira">Ficha técnica</p>
+        <p class="project-tech__meta font-fira">
+          <span id="project-tech-index">01 / 04</span>
+          <span id="project-tech-period">{current.period}</span>
+        </p>
+        <p id="project-tech-category" class="project-tech__category font-fira">{current.category}</p>
+        <p id="project-tech-route" class="project-tech__route font-fira">{current.route}</p>
+        <p id="project-tech-learn" class="project-tech__learn font-fira">{current.learn}</p>
+        <ul id="project-tech-stack" class="project-tech__stack font-fira" aria-label="Tecnologías del proyecto activo">
+          {current.stack.map((item) => <li>{item}</li>)}
+        </ul>
+      </aside>
+
+      <div
+        class="projects-ascent__pass"
+        data-projects-pass
+        role="region"
+        aria-label="Proyectos que avanzan con el scroll"
+      >
+        {projects.map((project) => <ProjectPass project={project} />)}
+      </div>
+
+      <article id="project-detail" class="project-detail" aria-live="polite" data-project={current.id}>
+        <p class="project-detail__kicker font-fira">Proyecto</p>
+        <h3 id="project-detail-title" class="project-detail__title font-fira">{current.title}</h3>
+        <p id="project-detail-desc" class="project-detail__desc font-fira">{current.desc}</p>
+        <p id="project-detail-learn" class="project-detail__learn font-fira">{current.learn}</p>
+        <div id="project-detail-links" class="project-detail__links">
+          {
+            current.links.map((link) => (
+              <a class="project-detail__link font-fira" href={link.href} target="_blank" rel="noopener noreferrer">
+                {link.label}
+              </a>
+            ))
+          }
+        </div>
+        <p class="projects-ascent__hint font-fira">Scroll · el proyecto avanza solo · ← →</p>
+      </article>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,75 @@
+---
+import { contactNav, navItems } from "../../data/navigation";
+import NavIcon from "./NavIcon.astro";
+---
+
+<nav aria-label="Main navigation" class="term-nav">
+  <div class="term-backdrop" aria-hidden="true"></div>
+
+  <div class="term-shell">
+    <div class="term-pill">
+      <div class="term-pill__left">
+        <span class="term-dots" aria-hidden="true">
+          <span class="term-dot term-dot--red"></span>
+          <span class="term-dot term-dot--yellow"></span>
+          <span class="term-dot term-dot--green"></span>
+        </span>
+        <a href="/" class="term-path" tabindex="-1" data-route="portfolio">
+          <span class="term-path__prompt">~/</span><span class="term-path__route">portfolio</span><span class="term-cursor" aria-hidden="true"></span>
+        </a>
+      </div>
+
+      <div class="term-pill__right">
+        <kbd class="term-kbd" aria-hidden="true">ESC</kbd>
+        <button
+          type="button"
+          class="term-toggle"
+          aria-expanded="false"
+          aria-controls="term-dropdown"
+          aria-label="Abrir menú de navegación (Ctrl + K)"
+        >
+          <span class="term-burger" aria-hidden="true">
+            <span class="term-burger__line term-burger__line--top"></span>
+            <span class="term-burger__line term-burger__line--bottom"></span>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <div id="term-dropdown" class="term-card" aria-hidden="true">
+      <div class="term-card__inner">
+        <div class="term-card__header">
+          <span>NAVIGATION // ROUTES</span>
+          <span class="term-card__hints">↑↓ · ↵</span>
+        </div>
+
+        <ul class="term-list" role="menu">
+          {
+            navItems.map((item) => (
+              <li class="term-item" role="none">
+                <a href={item.href} class="term-link" role="menuitem" data-route={item.route}>
+                  <span class={`term-thumb term-thumb--${item.thumb}`}>
+                    <NavIcon name={item.icon} />
+                  </span>
+                  <span class="term-link__info">
+                    <span class="term-link__title">{item.title}</span>
+                    <span class="term-link__meta">{item.meta}</span>
+                  </span>
+                  <span class="term-link__action" aria-hidden="true">↵</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+
+        <div class="term-cta-wrap">
+          <a href={contactNav.href} class="term-cta" data-route={contactNav.route}>
+            <span class="term-cta__status" aria-hidden="true"></span>
+            <span class="term-cta__cmd">&gt;_</span>
+            <span>{contactNav.label}</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>

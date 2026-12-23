@@ -1,0 +1,52 @@
+---
+import type { Project } from "../../data/projects";
+
+interface Props {
+  project: Project;
+}
+
+const { project } = Astro.props;
+const stackAttr = project.stack.join("|");
+const linksAttr = project.links.map((link) => `${link.label}|${link.href}`).join(";");
+---
+
+<article
+  class:list={["project-pass", { "is-current": project.current }]}
+  data-project={project.id}
+  data-route={project.route}
+  data-filter={project.filter}
+  data-index={project.index}
+  data-period={project.period}
+  data-category={project.category}
+  data-level={project.level}
+  data-title={project.title}
+  data-learn={project.learn}
+  data-desc={project.desc}
+  data-stack={stackAttr}
+  data-links={linksAttr}
+>
+  <button type="button" class="project-pass__select" aria-pressed={project.current ? "true" : "false"}>
+    <span class="project-pass__chrome">
+      <span class="experience-doc__dots" aria-hidden="true"></span>
+      <span class="project-pass__route font-fira">{project.route}</span>
+    </span>
+    <span class="project-pass__scan" aria-hidden="true"></span>
+    <img src={project.image} alt={project.imageAlt} />
+    <span class="project-pass__body">
+      <span class="project-pass__meta font-fira">{project.meta}</span>
+      <span class="project-pass__title font-fira">{project.shortTitle}</span>
+      <span class="project-pass__text font-fira">{project.text}</span>
+      <span class="project-pass__learn font-fira">{project.learnShort}</span>
+      <span class="project-pass__stack font-fira">{project.stack.join(" · ")}</span>
+    </span>
+  </button>
+  <div class="project-pass__links">
+    {
+      project.links.map((link) => (
+        <a class="project-detail__link font-fira" href={link.href} target="_blank" rel="noopener noreferrer">
+          {link.label}
+        </a>
+      ))
+    }
+  </div>
+</article>

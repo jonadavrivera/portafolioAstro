@@ -1,0 +1,17 @@
+---
+interface Props {
+  title: string;
+  text: string;
+  items: string[];
+}
+
+const { title, text, items } = Astro.props;
+---
+
+<article class="work-card">
+  <h3 class="work-card__title font-fira">{title}</h3>
+  <p class="work-card__text font-fira">{text}</p>
+  <ul class="work-card__list font-fira">
+    {items.map((item) => <li>{item}</li>)}
+  </ul>
+</article>

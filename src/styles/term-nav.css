@@ -1,0 +1,359 @@
+/* Menú terminal fijo y centrado */
+
+:root {
+  --t-bg: rgba(15, 16, 20, 0.84);
+  --t-border: rgba(255, 255, 255, 0.12);
+  --t-highlight: rgba(255, 255, 255, 0.06);
+  --t-divider: rgba(255, 255, 255, 0.08);
+  --t-text: #f4f4f6;
+  --t-muted: rgba(244, 244, 246, 0.48);
+  --t-accent: #22c55e;
+  --t-pill-size: 52px;
+  --t-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  --t-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.term-nav {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  font-family: var(--t-sans);
+}
+
+.term-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.term-shell {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+/* Cápsula superior */
+.term-pill {
+  position: relative;
+  width: var(--t-pill-size);
+  height: var(--t-pill-size);
+  border-radius: 999px;
+  background: var(--t-bg);
+  border: 1px solid var(--t-border);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 12px 32px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  pointer-events: auto;
+  will-change: width;
+}
+
+.term-pill__left {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Puntos tipo ventana macOS/navegador */
+.term-dots {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.term-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  opacity: 0.85;
+}
+
+.term-dot--red { background: #ff5f56; }
+.term-dot--yellow { background: #ffbd2e; }
+.term-dot--green { background: #27c93f; }
+
+/* Ruta de terminal / omnibar */
+.term-path {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--t-mono);
+  font-size: 0.82rem;
+  color: var(--t-text);
+  text-decoration: none;
+  letter-spacing: -0.02em;
+}
+
+.term-path__prompt {
+  color: var(--t-accent);
+  margin-right: 1px;
+}
+
+.term-cursor {
+  display: inline-block;
+  width: 6px;
+  height: 13px;
+  margin-left: 3px;
+  background: var(--t-accent);
+  animation: term-blink 1.05s steps(1) infinite;
+}
+
+@keyframes term-blink {
+  50% { opacity: 0; }
+}
+
+/* Lado derecho de la cápsula */
+.term-pill__right {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.term-kbd {
+  font-family: var(--t-mono);
+  font-size: 0.65rem;
+  color: var(--t-muted);
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--t-border);
+  background: rgba(255, 255, 255, 0.04);
+  margin-right: -4px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.term-toggle {
+  width: var(--t-pill-size);
+  height: var(--t-pill-size);
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  color: var(--t-text);
+}
+
+.term-burger {
+  position: relative;
+  width: 15px;
+  height: 7px;
+  display: block;
+}
+
+.term-burger__line {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 1.5px;
+  border-radius: 2px;
+  background: var(--t-text);
+  transform-origin: center;
+}
+
+.term-burger__line--top { top: 0; }
+.term-burger__line--bottom { bottom: 0; }
+
+/* Tarjeta desplegable */
+.term-card {
+  width: min(430px, calc(100vw - 24px));
+  height: 0;
+  opacity: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--t-bg);
+  border: 1px solid var(--t-border);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 24px 60px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  transform-origin: top center;
+  will-change: height, transform, opacity;
+}
+
+.term-card__inner {
+  padding: 12px;
+}
+
+.term-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 8px 10px;
+  font-family: var(--t-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--t-muted);
+  border-bottom: 1px solid var(--t-divider);
+}
+
+/* Lista de rutas */
+.term-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+
+.term-item {
+  border-bottom: 1px solid var(--t-divider);
+}
+
+.term-item:last-child {
+  border-bottom: none;
+}
+
+.term-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 8px;
+  color: var(--t-text);
+  text-decoration: none;
+  border-radius: 13px;
+  transition: background-color 0.2s ease;
+}
+
+.term-link:hover,
+.term-link.is-active {
+  background: var(--t-highlight);
+}
+
+.term-link:hover .term-thumb,
+.term-link.is-active .term-thumb {
+  transform: scale(1.05);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.term-link:hover .term-link__action,
+.term-link.is-active .term-link__action {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Miniatura tipo módulo de sistema */
+.term-thumb {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+}
+
+.term-thumb--blue    { background: radial-gradient(circle at 25% 20%, #2563eb, #0c1222 80%); }
+.term-thumb--emerald { background: radial-gradient(circle at 25% 20%, #059669, #091814 80%); }
+.term-thumb--amber   { background: radial-gradient(circle at 25% 20%, #d97706, #1c1308 80%); }
+.term-thumb--violet  { background: radial-gradient(circle at 25% 20%, #7c3aed, #140d21 80%); }
+
+.term-link__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.term-link__title {
+  font-size: 0.98rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.term-link__meta {
+  font-family: var(--t-mono);
+  font-size: 0.72rem;
+  color: var(--t-muted);
+}
+
+.term-link__action {
+  margin-left: auto;
+  font-family: var(--t-mono);
+  font-size: 0.85rem;
+  color: var(--t-accent);
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.2s ease, transform 0.25s ease;
+}
+
+/* Botón inferior */
+.term-cta-wrap {
+  padding-top: 10px;
+  margin-top: 4px;
+  border-top: 1px solid var(--t-divider);
+}
+
+.term-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 48px;
+  border-radius: 13px;
+  background: #f4f4f6;
+  color: #0e0f12;
+  text-decoration: none;
+  font-size: 0.94rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.term-cta:hover {
+  background: #ffffff;
+  transform: scale(0.99);
+}
+
+.term-cta__status {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--t-accent);
+  box-shadow: 0 0 8px var(--t-accent);
+}
+
+.term-cta__cmd {
+  font-family: var(--t-mono);
+  font-size: 0.82rem;
+  opacity: 0.55;
+}
+
+@media (max-width: 390px) {
+  .term-kbd {
+    display: none;
+  }
+}
+
+.term-card.is-open {
+  overflow-y: auto;
+}
+
+.term-list {
+  max-height: none;
+  overflow: visible;
+}

@@ -1,0 +1,45 @@
+---
+import CoreOverlays from "../layout/CoreOverlays.astro";
+import HudIndicators from "../layout/HudIndicators.astro";
+import ContactDialog from "../layout/ContactDialog.astro";
+import HeroIntro from "./HeroIntro.astro";
+import AboutBuilder from "./AboutBuilder.astro";
+import ExperienceSection from "./ExperienceSection.astro";
+import ProjectsSection from "./ProjectsSection.astro";
+import TechnologiesSection from "./TechnologiesSection.astro";
+import ProcessSection from "./ProcessSection.astro";
+import FormationSection from "./FormationSection.astro";
+import ContactSection from "./ContactSection.astro";
+import SectionBreak from "../ui/SectionBreak.astro";
+---
+
+<section id="inicio" class="relative bg-[#020204] text-zinc-100 font-inter antialiased selection:bg-white/20 selection:text-white">
+  <CoreOverlays />
+  <HeroIntro />
+
+  <div id="mac-stage" class="fixed inset-0 z-30 pointer-events-none flex items-center justify-center">
+    <main id="mac-window" class="pointer-events-none flex flex-col overflow-hidden">
+      <AboutBuilder>
+        <SectionBreak label="GET /experiencia · siguiente ruta" />
+
+        <div id="mac-portfolio-content" class="w-full pb-16">
+          <ExperienceSection />
+          <SectionBreak label="GET /proyectos · siguiente ruta" />
+          <ProjectsSection />
+          <SectionBreak label="GET /tecnologias · siguiente ruta" />
+          <TechnologiesSection />
+          <SectionBreak label="GET /proceso · siguiente ruta" />
+          <ProcessSection />
+          <SectionBreak label="GET /formacion · siguiente ruta" />
+          <FormationSection />
+          <ContactSection />
+        </div>
+      </AboutBuilder>
+      <ContactDialog />
+    </main>
+  </div>
+
+  <HudIndicators />
+
+  <div id="scroll-track" class="relative z-0 w-full h-[520vh]"></div>
+</section>

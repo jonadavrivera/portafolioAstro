@@ -1,0 +1,13 @@
+---
+interface Props {
+  items: string[];
+  class?: string;
+  label?: string;
+}
+
+const { items, class: className = "experience-doc__stack font-fira", label } = Astro.props;
+---
+
+<ul class={className} aria-label={label}>
+  {items.map((item) => <li>{item}</li>)}
+</ul>
