@@ -3,31 +3,32 @@
  * El chrome del navegador cambia de ruta al recorrer las últimas secciones.
  */
 
+import "./three-lite.js";
 import { initCertificateCarousel, loadCertificates } from "./certificates-orbit.js";
 
-const ABOUT_URL = "jonathanrivera.dev/sobre-mi";
+const ABOUT_URL = "jonadavrivera.com/sobre-mi";
 const ROUTES = [
   {
     id: "cierre",
-    url: "jonathanrivera.dev",
+    url: "jonadavrivera.com",
     status: "CONTACTO · ESCRÍBEME",
     route: "cierre",
   },
   {
     id: "formacion",
-    url: "jonathanrivera.dev/formacion",
+    url: "jonadavrivera.com/formacion",
     status: "FORMACIÓN · NUEVOS RETOS",
     route: "formacion",
   },
   {
     id: "proceso",
-    url: "jonathanrivera.dev/proceso",
+    url: "jonadavrivera.com/proceso",
     status: "PIPELINE · PROCESS LIVE",
     route: "proceso",
   },
   {
     id: "tecnologias",
-    url: "jonathanrivera.dev/tecnologias",
+    url: "jonadavrivera.com/tecnologias",
     status: "STACK · MODULES READY",
     route: "tecnologias",
   },
@@ -91,15 +92,15 @@ function initTechScene(canvas, section) {
     renderer = new THREE.WebGLRenderer({
       canvas,
       alpha: true,
-      antialias: true,
-      powerPreference: "high-performance",
+      antialias: false,
+      powerPreference: "default",
     });
   } catch (error) {
     return null;
   }
 
   renderer.setClearColor(0x000000, 0);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 40);
@@ -120,12 +121,15 @@ function initTechScene(canvas, section) {
   }
 
   let frame = 0;
+  let rafId = 0;
   let running = false;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function resize() {
-    const width = section.clientWidth || 1;
-    const height = section.clientHeight || 1;
+    const macBody = document.getElementById("mac-body");
+    const width = Math.max(1, section.clientWidth || 1);
+    const viewH = Math.max(1, macBody?.clientHeight || window.innerHeight || 1);
+    const height = Math.min(Math.max(1, section.clientHeight || viewH), viewH);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
@@ -141,22 +145,28 @@ function initTechScene(canvas, section) {
       });
     }
     renderer.render(scene, camera);
-    requestAnimationFrame(tick);
+    rafId = requestAnimationFrame(tick);
   }
 
   resize();
+  window.addEventListener("resize", resize);
   return {
     start() {
-      if (running) return;
+      if (running || document.hidden) return;
       running = true;
       tick();
     },
     stop() {
       running = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = 0;
     },
     resize,
     kill() {
       running = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = 0;
+      window.removeEventListener("resize", resize);
       renderer.dispose();
     },
   };
@@ -227,7 +237,11 @@ export function initClosingPipeline() {
 
   initContactDialog();
 
-  const techScene = initTechScene(document.getElementById("tech-webgl"), tech);
+  let techScene = null;
+  function ensureTechScene() {
+    if (!techScene) techScene = initTechScene(document.getElementById("tech-webgl"), tech);
+    return techScene;
+  }
   const install = document.querySelector("[data-tech-install]");
   const steps = [...process.querySelectorAll("[data-work-step]")];
   const certList = formacion.querySelector("[data-cert-list]");
@@ -314,9 +328,9 @@ export function initClosingPipeline() {
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
-        if (entry.target === tech && techScene) {
-          if (entry.isIntersecting) techScene.start();
-          else techScene.stop();
+        if (entry.target === tech) {
+          if (entry.isIntersecting) ensureTechScene()?.start();
+          else techScene?.stop();
         }
         if (entry.target === formacion) {
           if (entry.isIntersecting) startFormacionScene();
@@ -351,6 +365,20 @@ export function initClosingPipeline() {
     if (techScene) techScene.resize();
     if (certScene) certScene.resize();
     if (ScrollTrigger) ScrollTrigger.refresh();
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      techScene?.stop();
+      stopFormacionScene();
+      return;
+    }
+    if (techScene && tech.getBoundingClientRect().bottom > 0) {
+      const bodyRect = macBody.getBoundingClientRect();
+      const techRect = tech.getBoundingClientRect();
+      if (techRect.bottom > bodyRect.top && techRect.top < bodyRect.bottom) techScene.start();
+    }
+    if (isFormacionVisible()) startFormacionScene();
   });
 
   sizeFormacion();

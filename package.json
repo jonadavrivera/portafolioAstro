@@ -12,6 +12,11 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.5.2"
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^5.15.9",
+    "gsap": "^3.12.5",
+    "lenis": "^1.1.18",
+    "tailwindcss": "^4.3.5",
+    "three": "^0.160.1"
   }
 }

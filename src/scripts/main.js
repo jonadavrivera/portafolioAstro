@@ -1,15 +1,23 @@
 /**
  * Punto de entrada modular.
- * La secuencia CORE (Three/GSAP/Lenis) se inicializa en /scripts/core-hero.js
- * tras cargar las librerías por CDN (script clásico, no módulo).
- * El builder Sobre mí y el menú se enganchan desde interactions.js.
+ * Three.js entra recortado desde three-lite.js. GSAP y Lenis se sirven desde el bundle.
  *
- * Se espera DOMContentLoaded para que core-hero registre primero su
- * ScrollTrigger de ventana; si no, un refresh global mide las secciones
- * internas con la ventana Mac todavía escalada.
+ * El hero registra primero su ScrollTrigger de ventana; después se enganchan
+ * el builder, las secciones y el menú. Si el orden se invierte, un refresh
+ * global mide las secciones internas con la ventana Mac todavía escalada.
  */
+import "./motion-libs.js";
+import "./three-lite.js";
+import { bootCoreHero } from "./core-hero.js";
 import { initInteractions } from "./interactions.js";
 
-document.addEventListener("DOMContentLoaded", () => {
+function startPortfolio() {
+  bootCoreHero();
   initInteractions();
-});
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", startPortfolio);
+} else {
+  startPortfolio();
+}

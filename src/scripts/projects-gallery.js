@@ -3,9 +3,10 @@
  * El escenario queda fijo; las tarjetas avanzan por un lado.
  * GSAP + ScrollTrigger mueven el pase; Three.js sostiene los anillos de crecimiento.
  */
+import "./three-lite.js";
 
-const ABOUT_URL = "jonathanrivera.dev/sobre-mi";
-const PROJECTS_URL = "jonathanrivera.dev/proyectos";
+const ABOUT_URL = "jonadavrivera.com/sobre-mi";
+const PROJECTS_URL = "jonadavrivera.com/proyectos";
 
 export function isInspectingProjects() {
   const macWindow = document.getElementById("mac-window");
@@ -62,14 +63,14 @@ function initProjectsScene(canvas, section) {
     renderer = new THREE.WebGLRenderer({
       canvas,
       alpha: true,
-      antialias: true,
-      powerPreference: "high-performance",
+      antialias: false,
+      powerPreference: "default",
     });
   } catch (error) {
     return null;
   }
   renderer.setClearColor(0x000000, 0);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x07080c, 0.045);
@@ -97,7 +98,7 @@ function initProjectsScene(canvas, section) {
     rings.push(ring);
   }
 
-  const helixCount = window.innerWidth < 768 ? 70 : 120;
+  const helixCount = window.innerWidth < 768 ? 48 : 80;
   const helixPos = new Float32Array(helixCount * 3);
   for (let i = 0; i < helixCount; i++) {
     const t = i / helixCount;
@@ -126,8 +127,11 @@ function initProjectsScene(canvas, section) {
   let targetProgress = 0;
 
   function resize() {
-    const width = section.clientWidth || 1;
-    const height = section.querySelector(".projects-ascent__stage")?.clientHeight || section.clientHeight || 1;
+    const macBody = document.getElementById("mac-body");
+    const width = Math.max(1, section.clientWidth || 1);
+    const stageH = section.querySelector(".projects-ascent__stage")?.clientHeight || section.clientHeight || 1;
+    const viewH = Math.max(1, macBody?.clientHeight || window.innerHeight || 1);
+    const height = Math.min(stageH, viewH);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
@@ -136,6 +140,13 @@ function initProjectsScene(canvas, section) {
   function onPointerMove(event) {
     pointer.tx = (event.clientX / window.innerWidth - 0.5) * 2;
     pointer.ty = (event.clientY / window.innerHeight - 0.5) * 2;
+  }
+
+  let sectionVisible = false;
+
+  function onVisibilityChange() {
+    if (document.hidden) stop();
+    else if (sectionVisible) start();
   }
 
   function tick(now) {
@@ -164,9 +175,10 @@ function initProjectsScene(canvas, section) {
   }
 
   function start() {
-    if (running) return;
+    if (running || document.hidden) return;
     running = true;
     last = performance.now();
+    window.addEventListener("pointermove", onPointerMove);
     rafId = requestAnimationFrame(tick);
   }
 
@@ -174,15 +186,17 @@ function initProjectsScene(canvas, section) {
     running = false;
     if (rafId) cancelAnimationFrame(rafId);
     rafId = 0;
+    window.removeEventListener("pointermove", onPointerMove);
   }
 
   resize();
   window.addEventListener("resize", resize);
-  window.addEventListener("pointermove", onPointerMove);
+  document.addEventListener("visibilitychange", onVisibilityChange);
 
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
+        sectionVisible = entry.isIntersecting;
         if (entry.isIntersecting) start();
         else stop();
       });
@@ -200,7 +214,7 @@ function initProjectsScene(canvas, section) {
       stop();
       observer.disconnect();
       window.removeEventListener("resize", resize);
-      window.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       renderer.dispose();
     },
   };
@@ -238,7 +252,21 @@ export function initProjectsGallery() {
 
   if (gsap && ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
 
-  const scene = initProjectsScene(canvas, section);
+  let scene = null;
+  function ensureScene() {
+    if (!scene) {
+      scene = initProjectsScene(canvas, section);
+      if (scene) scene.setProgress(trigger ? trigger.progress : 0);
+    }
+    return scene;
+  }
+  const sceneBoot = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) ensureScene();
+    },
+    { root: macBody, rootMargin: "180px 0px", threshold: 0.01 }
+  );
+  sceneBoot.observe(section);
   let currentId = detail.dataset.project || cards[0].dataset.project;
   let revealed = false;
   let fallbackId = 0;
@@ -744,6 +772,7 @@ export function initProjectsGallery() {
       if (caseTl) caseTl.kill();
       if (trigger) trigger.kill();
       observer.disconnect();
+      sceneBoot.disconnect();
       if (scene) scene.kill();
     },
   };

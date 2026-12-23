@@ -35,7 +35,7 @@ const linksAttr = project.links.map((link) => `${link.label}|${link.href}`).join
       <span class="project-pass__route font-fira">{project.route}</span>
     </span>
     <span class="project-pass__scan" aria-hidden="true"></span>
-    <img src={project.image} alt={project.imageAlt} />
+    <img src={project.image} alt={project.imageAlt} loading="lazy" decoding="async" />
     <span class="project-pass__body">
       <span class="project-pass__meta font-fira">{project.meta}</span>
       <span class="project-pass__title font-fira">{project.shortTitle}</span>

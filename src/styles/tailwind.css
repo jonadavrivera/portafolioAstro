@@ -1,0 +1,16 @@
+/* Sin capas: las utilidades compiten por orden, igual que el CDN anterior. */
+@import "tailwindcss/theme.css";
+@import "tailwindcss/preflight.css";
+@import "tailwindcss/utilities.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-fira: "Fira Code", ui-monospace, monospace;
+  --font-instrument: "Instrument Serif", Georgia, serif;
+  --font-jetbrains: "Fira Code", ui-monospace, monospace;
+  --font-inter: "Fira Code", ui-monospace, monospace;
+}
+
+@source "../**/*.{astro,js,mjs,ts}";
+@source "../../public/**/*.js";

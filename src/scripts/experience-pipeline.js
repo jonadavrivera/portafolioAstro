@@ -3,9 +3,10 @@
  * Los tres roles permanecen visibles. GSAP revela el historial;
  * Three.js sostiene el anillo orbital, frames y partículas.
  */
+import "./three-lite.js";
 
-const ABOUT_URL = "jonathanrivera.dev/sobre-mi";
-const EXPERIENCE_URL = "jonathanrivera.dev/experiencia";
+const ABOUT_URL = "jonadavrivera.com/sobre-mi";
+const EXPERIENCE_URL = "jonadavrivera.com/experiencia";
 
 const SESSION_3D = {
   promenal: { rotSpeed: 0.05, tiltX: 0.14, tiltZ: 0.03, focus: 0 },
@@ -115,6 +116,14 @@ function createCodeRibbon(THREE, count) {
   );
 }
 
+function getVisibleCanvasSize(section, fallbackHeight) {
+  const macBody = document.getElementById("mac-body");
+  const width = Math.max(1, section.clientWidth || 1);
+  const viewH = Math.max(1, macBody?.clientHeight || window.innerHeight || 1);
+  const sectionH = Math.max(1, fallbackHeight || section.clientHeight || viewH);
+  return { width, height: Math.min(sectionH, viewH) };
+}
+
 function initExperienceScene(canvas, section) {
   const THREE = window.THREE;
   if (!THREE || !canvas || !section) return null;
@@ -123,11 +132,11 @@ function initExperienceScene(canvas, section) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
     alpha: true,
-    antialias: true,
-    powerPreference: "high-performance",
+    antialias: false,
+    powerPreference: "default",
   });
   renderer.setClearColor(0x000000, 0);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x050507, 0.045);
@@ -175,7 +184,7 @@ function initExperienceScene(canvas, section) {
   scan.scale.x = 2.1;
   world.add(scan);
 
-  const particles = createCodeRibbon(THREE, window.innerWidth < 768 ? 200 : 360);
+  const particles = createCodeRibbon(THREE, window.innerWidth < 768 ? 120 : 180);
   world.add(particles);
 
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -188,8 +197,7 @@ function initExperienceScene(canvas, section) {
   let scanZ = -7;
 
   function resize() {
-    const width = section.clientWidth || 1;
-    const height = section.clientHeight || 1;
+    const { width, height } = getVisibleCanvasSize(section);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
@@ -198,6 +206,11 @@ function initExperienceScene(canvas, section) {
   function onPointerMove(event) {
     pointer.tx = (event.clientX / window.innerWidth - 0.5) * 2;
     pointer.ty = (event.clientY / window.innerHeight - 0.5) * 2;
+  }
+
+  function onVisibilityChange() {
+    if (document.hidden) stop();
+    else if (sectionVisible) start();
   }
 
   function tick(now) {
@@ -234,10 +247,13 @@ function initExperienceScene(canvas, section) {
     renderer.render(scene, camera);
   }
 
+  let sectionVisible = false;
+
   function start() {
-    if (running) return;
+    if (running || document.hidden) return;
     running = true;
     last = performance.now();
+    window.addEventListener("pointermove", onPointerMove);
     rafId = requestAnimationFrame(tick);
   }
 
@@ -245,15 +261,17 @@ function initExperienceScene(canvas, section) {
     running = false;
     if (rafId) cancelAnimationFrame(rafId);
     rafId = 0;
+    window.removeEventListener("pointermove", onPointerMove);
   }
 
   resize();
   window.addEventListener("resize", resize);
-  window.addEventListener("pointermove", onPointerMove);
+  document.addEventListener("visibilitychange", onVisibilityChange);
 
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
+        sectionVisible = entry.isIntersecting;
         if (entry.isIntersecting) start();
         else stop();
       });
@@ -271,7 +289,7 @@ function initExperienceScene(canvas, section) {
       stop();
       observer.disconnect();
       window.removeEventListener("resize", resize);
-      window.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       renderer.dispose();
     },
   };
@@ -291,7 +309,18 @@ export function initExperiencePipeline() {
 
   if (!section || !docs.length) return null;
 
-  const scene = initExperienceScene(canvas, section);
+  let scene = null;
+  function ensureScene() {
+    if (!scene) scene = initExperienceScene(canvas, section);
+    return scene;
+  }
+  const sceneBoot = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) ensureScene();
+    },
+    { root: macBody, rootMargin: "180px 0px", threshold: 0.01 }
+  );
+  sceneBoot.observe(section);
   let revealed = false;
   let packetTween = null;
   let fallbackId = 0;
@@ -506,6 +535,7 @@ export function initExperiencePipeline() {
       if (packetTween) packetTween.kill();
       if (fallbackId) window.clearTimeout(fallbackId);
       observer.disconnect();
+      sceneBoot.disconnect();
       if (scene) scene.kill();
     },
   };

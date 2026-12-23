@@ -25,8 +25,8 @@
   max-height: 100vh;
   border-radius: 0;
   background: rgba(11, 11, 13, 0.94);
-  backdrop-filter: blur(28px);
-  -webkit-backdrop-filter: blur(28px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
     0 32px 110px rgba(0, 0, 0, 0.92),
@@ -40,6 +40,13 @@
 
 #mac-window.is-interactive {
   pointer-events: auto;
+}
+
+#mac-window.is-interactive,
+#mac-window.is-covered {
+  background: #0b0b0d;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 #mac-window:not(.is-interactive) #mac-body {
@@ -281,7 +288,7 @@
   padding: 0.35rem 0.75rem;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(7, 7, 9, 0.95);
-  font-family: var(--font-mono, "Fira Code", ui-monospace, monospace);
+  font-family: var("Fira Code", ui-monospace, monospace);
   font-size: 0.65rem;
   color: rgb(161 161 170);
 }
@@ -515,27 +522,11 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.browser-chrome__lock {
-  width: 0.55rem;
-  height: 0.65rem;
+.browser-chrome__info {
+  width: 0.72rem;
+  height: 0.72rem;
   flex-shrink: 0;
-  border: 1.5px solid rgba(228, 228, 231, 0.55);
-  border-radius: 2px 2px 3px 3px;
-  position: relative;
-  opacity: 0.85;
-}
-
-.browser-chrome__lock::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: -0.28rem;
-  width: 0.35rem;
-  height: 0.35rem;
-  border: 1.5px solid rgba(228, 228, 231, 0.55);
-  border-bottom: none;
-  border-radius: 0.35rem 0.35rem 0 0;
-  transform: translateX(-50%);
+  color: rgba(228, 228, 231, 0.7);
 }
 
 .browser-chrome__url-text {
@@ -598,7 +589,7 @@
   border-radius: 0.4rem;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.02);
-  font-family: var(--font-mono, "Fira Code", ui-monospace, monospace);
+  font-family: var("Fira Code", ui-monospace, monospace);
   font-size: 0.625rem;
   color: rgb(161 161 170);
   white-space: nowrap;
@@ -698,7 +689,7 @@
   border-radius: 4px;
   background: #020204;
   border: 1px solid rgba(255, 255, 255, 0.28);
-  font-family: var(--font-mono, "Fira Code", ui-monospace, monospace);
+  font-family: var("Fira Code", ui-monospace, monospace);
   font-size: 9px;
   letter-spacing: 0.12em;
   color: rgba(244, 244, 245, 0.85);
@@ -2126,6 +2117,8 @@
 .tech-stack__canvas {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
@@ -2798,8 +2791,8 @@
   overflow: hidden;
 }
 
-#mac-window.is-production .browser-chrome__lock {
-  background: #fff;
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
+#mac-window.is-production .browser-chrome__info {
+  color: #fff;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.55));
 }
 
