@@ -211,21 +211,13 @@
     width: calc(100% - 1.1rem);
   }
 
-  .about-experience-break {
-    padding: 1.2rem 0.85rem 1.35rem;
-  }
-
-  .about-experience-break__label {
-    letter-spacing: 0.1em;
-    font-size: 0.55rem;
+  .section-bridge {
+    height: 4.25rem;
+    margin-block: -1.15rem;
   }
 
   .experience-session {
-    padding-top: 1.2rem;
-  }
-
-  .experience-session__glyph {
-    display: none;
+    padding-top: 1.8rem;
   }
 
   .experience-doc__url {
@@ -243,8 +235,8 @@
 
   .tech-stack,
   .work-pipeline {
-    padding-top: 1.6rem;
-    padding-bottom: 1.8rem;
+    padding-top: 2.2rem;
+    padding-bottom: 2.4rem;
   }
 
   .work-pipeline__steps {
@@ -253,8 +245,8 @@
 
   .cert-carousel {
     --cert-card-w: min(13.4rem, 54%);
-    padding-top: 1.6rem;
-    padding-bottom: 1.8rem;
+    padding-top: 2.2rem;
+    padding-bottom: 1.4rem;
   }
 
   .cert-carousel__viewport {
@@ -266,9 +258,13 @@
     max-width: none;
   }
 
+  .deploy-live {
+    padding: 1.2rem 0 2.8rem;
+  }
+
   .deploy-live__layout {
     min-height: auto;
-    padding: 1.8rem 0 2rem;
+    padding: 0.8rem 0 0;
     text-align: center;
   }
 
@@ -289,9 +285,10 @@
     justify-content: center;
   }
 
-  .deploy-live__rings {
+  .closing-finale__rings {
     right: 50%;
-    transform: translate(50%, -50%);
+    bottom: 6%;
+    transform: translateX(50%);
   }
 
   .deploy-live__logo {

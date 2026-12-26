@@ -36,11 +36,7 @@ export function initAboutBuilder() {
       .join(", ");
 
   const phasePills = stage.querySelectorAll(".phase-pill");
-  const stageStatusLabel = document.getElementById("stage-status-label");
   const liveCssReadout = document.getElementById("live-css-readout");
-  const buildProgressFill = document.getElementById("build-progress-fill");
-  const buildProgressPct = document.getElementById("build-progress-pct");
-  const scrollCue = document.getElementById("scroll-cue");
   const toggleBlueprintBtn = document.getElementById("toggle-blueprint-btn");
   const portraitRing = document.getElementById("portrait-ring");
   const profilePhoto = document.getElementById("profile-photo");
@@ -108,11 +104,11 @@ export function initAboutBuilder() {
     });
   });
 
-  const PHASES = [
-    { label: "01 / 04 · TRAZANDO RETÍCULA", css: "display: grid; grid-template-columns: 4fr 8fr;" },
-    { label: "02 / 04 · AJUSTANDO LAYOUT Y RETRATO", css: "border-radius: 9999px; align-items: center; gap: 40px;" },
-    { label: "03 / 04 · ENSAMBLANDO CONTENIDO Y ENLACES", css: "backdrop-filter: blur(16px); box-shadow: 0 0 28px;" },
-    { label: "04 / 04 · PRODUCCIÓN // READY", css: "status: 200 OK · layout-shift: 0.000 · ready;" },
+  const PHASE_CSS = [
+    "display: grid; grid-template-columns: 4fr 8fr;",
+    "border-radius: 9999px; align-items: center; gap: 40px;",
+    "backdrop-filter: blur(16px); box-shadow: 0 0 28px;",
+    "status: 200 OK · layout-shift: 0.000 · ready;",
   ];
   const PHASE_TARGETS = [0.12, 0.42, 0.72, 1.0];
 
@@ -124,38 +120,24 @@ export function initAboutBuilder() {
 
   function applyPhaseUi(buildProgress, reading = 0) {
     const p = buildProgress;
-    if (buildProgressFill) {
-      buildProgressFill.style.width = ((reading > 0 ? 1 : p) * 100).toFixed(1) + "%";
-    }
-    if (buildProgressPct) {
-      buildProgressPct.textContent = Math.round((reading > 0 ? 1 : p) * 100) + "%";
-    }
-
     let idx = 0;
     if (p >= 0.8) idx = 3;
     else if (p >= 0.52) idx = 2;
     else if (p >= 0.24) idx = 1;
 
-    if (stageStatusLabel) {
-      stageStatusLabel.textContent =
-        reading > 0.02 ? "04 / 04 · EXPLORANDO PORTAFOLIO" : PHASES[idx].label;
-    }
-    if (liveCssReadout) liveCssReadout.textContent = PHASES[idx].css;
+    if (liveCssReadout) liveCssReadout.textContent = PHASE_CSS[idx];
     if (portraitRing) portraitRing.classList.toggle("is-lit", p >= 0.56 || reading > 0);
 
     phasePills.forEach((pill, i) => {
       pill.classList.toggle("is-active", reading > 0.02 ? i === 3 : i === idx);
     });
 
-    const inspectingClosing = p >= 1 && syncClosingChrome();
-    const inspectingProjects = !inspectingClosing && p >= 1 && syncProjectsChrome();
-    const inspecting = inspectingClosing || inspectingProjects || (p >= 1 && syncExperienceChrome());
-    const cueLabel = scrollCue && scrollCue.querySelector(".scroll-cue__label");
-    if (cueLabel) {
-      if (p < 1) cueLabel.textContent = "Construir";
-      else if (inspecting) cueLabel.textContent = "Desplegar";
-      else if (reading < 0.85) cueLabel.textContent = "Seguir";
-      else cueLabel.textContent = "Explorar";
+    if (p >= 1) {
+      const inspectingClosing = syncClosingChrome();
+      const inspectingProjects = !inspectingClosing && syncProjectsChrome();
+      if (!inspectingClosing && !inspectingProjects) {
+        syncExperienceChrome();
+      }
     }
   }
 

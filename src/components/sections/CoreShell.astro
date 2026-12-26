@@ -11,7 +11,7 @@ import TechnologiesSection from "./TechnologiesSection.astro";
 import ProcessSection from "./ProcessSection.astro";
 import FormationSection from "./FormationSection.astro";
 import ContactSection from "./ContactSection.astro";
-import SectionBreak from "../ui/SectionBreak.astro";
+import SectionBridge from "../ui/SectionBridge.astro";
 ---
 
 <section id="inicio" class="relative bg-[#020204] text-zinc-100 font-inter antialiased selection:bg-white/20 selection:text-white">
@@ -21,19 +21,27 @@ import SectionBreak from "../ui/SectionBreak.astro";
   <div id="mac-stage" class="fixed inset-0 z-30 pointer-events-none flex items-center justify-center">
     <main id="mac-window" class="pointer-events-none flex flex-col overflow-hidden">
       <AboutBuilder>
-        <SectionBreak label="GET /experiencia" />
-
-        <div id="mac-portfolio-content" class="w-full pb-16">
+        <div id="mac-portfolio-content" class="w-full">
+          <SectionBridge />
           <ExperienceSection />
-          <SectionBreak label="GET /proyectos" />
+          <SectionBridge />
           <ProjectsSection />
-          <SectionBreak label="GET /tecnologias" />
+          <SectionBridge />
           <TechnologiesSection />
-          <SectionBreak label="GET /proceso" />
+          <SectionBridge />
           <ProcessSection />
-          <SectionBreak label="GET /formacion" />
-          <FormationSection />
-          <ContactSection />
+          <SectionBridge />
+
+          <div class="closing-finale">
+            <div class="closing-finale__atmosphere" aria-hidden="true">
+              <div class="closing-finale__glow closing-finale__glow--top"></div>
+              <div class="closing-finale__glow closing-finale__glow--bottom"></div>
+              <div class="closing-finale__rings"></div>
+              <div class="closing-finale__grid"></div>
+            </div>
+            <FormationSection />
+            <ContactSection />
+          </div>
         </div>
       </AboutBuilder>
       <ContactDialog />

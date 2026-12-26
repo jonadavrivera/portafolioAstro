@@ -97,9 +97,9 @@ export function initCertificateCarousel(section, certificates) {
 
   function spacing() {
     const width = viewport.clientWidth || 1;
-    if (width < 480) return width / 2.15;
-    if (width < 900) return width / 3.7;
-    return width / 5.15;
+    if (width < 480) return width / 2.05;
+    if (width < 900) return width / 3.35;
+    return width / 4.35;
   }
 
   function currentIndex() {
@@ -139,7 +139,8 @@ export function initCertificateCarousel(section, certificates) {
       const x = visual * gap;
       const y = dist * (mobile ? 2 : 3.5);
       const z = (1 - Math.min(dist, 4) / 4) * 110;
-      const opacity = dist > 4.6 ? 0 : Math.max(0.22, 1 - dist * 0.15);
+      const opacity =
+        dist > 4.6 ? 0 : dist < 0.55 ? 1 : Math.max(0.24, 1 - (dist - 0.55) * 0.22);
       const isCenter = dist < 0.5;
 
       if (entry.certIndex !== certIndex) {
@@ -152,7 +153,7 @@ export function initCertificateCarousel(section, certificates) {
       entry.card.style.zIndex = String(Math.round(40 - dist * 6));
       entry.card.classList.toggle("is-center", isCenter);
       entry.card.style.transform =
-        "translate(-50%, -50%) translate3d(" +
+        "translate(-50%, -50%) perspective(1400px) translate3d(" +
         x +
         "px, " +
         y +

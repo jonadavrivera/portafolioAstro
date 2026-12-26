@@ -11,25 +11,21 @@ const ROUTES = [
   {
     id: "cierre",
     url: "jonadavrivera.com",
-    status: "CONTACTO · ESCRÍBEME",
     route: "cierre",
   },
   {
     id: "formacion",
     url: "jonadavrivera.com/formacion",
-    status: "FORMACIÓN · NUEVOS RETOS",
     route: "formacion",
   },
   {
     id: "proceso",
     url: "jonadavrivera.com/proceso",
-    status: "PIPELINE · PROCESS LIVE",
     route: "proceso",
   },
   {
     id: "tecnologias",
     url: "jonadavrivera.com/tecnologias",
-    status: "STACK · MODULES READY",
     route: "tecnologias",
   },
 ];
@@ -61,7 +57,6 @@ export function isInspectingClosing() {
 
 export function syncClosingChrome() {
   const urlPath = document.getElementById("browser-url-path");
-  const statusLabel = document.getElementById("stage-status-label");
   const macBody = document.getElementById("mac-body");
   const macWindow = document.getElementById("mac-window");
   const route = getClosingRoute();
@@ -78,7 +73,6 @@ export function syncClosingChrome() {
   }
 
   if (route && urlPath) urlPath.textContent = route.url;
-  if (route && statusLabel) statusLabel.textContent = route.status;
 
   return Boolean(route);
 }
@@ -300,8 +294,8 @@ export function initClosingPipeline() {
       id: "work-pipeline",
       trigger: process,
       scroller: macBody,
-      start: "top 70%",
-      end: "bottom 40%",
+      start: "top 78%",
+      end: "bottom 75%",
       scrub: 0.4,
       onUpdate: (self) => applyProcess(self.progress),
     });
@@ -325,6 +319,18 @@ export function initClosingPipeline() {
     install.textContent = "added 28 packages · stack listo";
   }
 
+  const revealed = new WeakSet();
+  if (gsap && !reduceMotion) {
+    [tech, process, formacion, close].forEach((section) => {
+      gsap.set(
+        section.querySelectorAll(
+          ".tech-stack__intro, .tech-stack__manifest, .tech-group, .work-pipeline__intro, .work-card, .cert-carousel__intro, .deploy-live__layout"
+        ),
+        { opacity: 0, y: 18 }
+      );
+    });
+  }
+
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
@@ -336,17 +342,19 @@ export function initClosingPipeline() {
           if (entry.isIntersecting) startFormacionScene();
           else stopFormacionScene();
         }
-        if (entry.isIntersecting && gsap && !reduceMotion) {
-          gsap.fromTo(
-            entry.target.querySelectorAll(".tech-group, .work-card, .cert-carousel__intro, .deploy-live__layout"),
-            { opacity: 0.35, y: 16 },
-            { opacity: 1, y: 0, duration: 0.45, stagger: 0.05, ease: "power2.out" }
+        if (entry.isIntersecting && gsap && !reduceMotion && !revealed.has(entry.target)) {
+          revealed.add(entry.target);
+          gsap.to(
+            entry.target.querySelectorAll(
+              ".tech-stack__intro, .tech-stack__manifest, .tech-group, .work-pipeline__intro, .work-card, .cert-carousel__intro, .deploy-live__layout"
+            ),
+            { opacity: 1, y: 0, duration: 0.68, stagger: 0.055, ease: "power3.out" }
           );
         }
       });
       syncClosingChrome();
     },
-    { root: macBody, threshold: 0.12 }
+    { root: macBody, threshold: 0.1 }
   );
 
   [tech, process, formacion, close].forEach((section) => observer.observe(section));

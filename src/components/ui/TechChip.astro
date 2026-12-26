@@ -20,10 +20,10 @@ const { item } = Astro.props;
         </g>
       </svg>
     ) : item.kind === "text" ? (
-      <span class="tech-chip__text">{item.name}</span>
+      <span class="tech-chip__text" aria-hidden="true">{item.name}</span>
     ) : (
       <img src={item.icon} alt="" />
     )
   }
-  {item.kind !== "text" && <span>{item.name}</span>}
+  <span>{item.name}</span>
 </li>

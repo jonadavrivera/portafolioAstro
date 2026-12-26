@@ -42,7 +42,6 @@ export function isInspectingExperience() {
 
 export function syncExperienceChrome() {
   const urlPath = document.getElementById("browser-url-path");
-  const statusLabel = document.getElementById("stage-status-label");
   const macBody = document.getElementById("mac-body");
   const inspecting = isInspectingExperience();
 
@@ -66,10 +65,6 @@ export function syncExperienceChrome() {
     urlPath.textContent = EXPERIENCE_URL;
   } else if (urlPath && urlPath.textContent === EXPERIENCE_URL) {
     urlPath.textContent = ABOUT_URL;
-  }
-
-  if (inspecting && statusLabel) {
-    statusLabel.textContent = "HISTORY · 3 SESIONES LIVE";
   }
 
   return inspecting;
@@ -139,7 +134,7 @@ function initExperienceScene(canvas, section) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x050507, 0.045);
+  scene.fog = new THREE.FogExp2(0x06070a, 0.045);
   const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 60);
   camera.position.set(0, 2.4, 7.4);
   camera.lookAt(0, 0.2, 0);
