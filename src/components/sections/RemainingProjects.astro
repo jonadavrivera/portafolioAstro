@@ -1,6 +1,7 @@
 ---
 import type { Project } from "../../data/projects";
 import { projectAttributes } from "../../utils/project-attributes";
+import TechChip from "../ui/TechChip.astro";
 
 interface Props {
   projects: Project[];
@@ -42,7 +43,7 @@ const { projects, standalone = false } = Astro.props;
             {
               project.stack.length > 0 && (
                 <ul class="project-case__stack font-fira" aria-label="Tecnologías del proyecto">
-                  {project.stack.map((item) => <li>{item}</li>)}
+                  {project.stack.map((item) => <TechChip name={item} />)}
                 </ul>
               )
             }

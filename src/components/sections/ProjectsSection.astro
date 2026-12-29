@@ -1,6 +1,7 @@
 ---
 import { projects } from "../../data/projects";
 import ProjectPass from "../ui/ProjectPass.astro";
+import TechChip from "../ui/TechChip.astro";
 import RemainingProjects from "./RemainingProjects.astro";
 
 const featured = projects.filter((project) => project.featured !== false);
@@ -52,6 +53,14 @@ const total = String(featured.length).padStart(2, "0");
         </p>
         <h3 id="project-detail-title" class="project-detail__title font-fira">{current.shortTitle}</h3>
         <p id="project-detail-text" class="project-detail__desc font-fira">{current.desc}</p>
+        <ul
+          id="project-detail-stack"
+          class="project-detail__stack font-fira"
+          aria-label="Tecnologías del proyecto"
+          hidden={current.stack.length === 0}
+        >
+          {current.stack.map((item) => <TechChip name={item} />)}
+        </ul>
         <button type="button" id="project-detail-more" class="project-detail__more font-fira">
           Ver información completa
         </button>

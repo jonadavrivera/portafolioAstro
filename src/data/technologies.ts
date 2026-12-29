@@ -46,7 +46,7 @@ export const techGroups: TechGroup[] = [
       { name: "PostgreSQL", icon: "/assets/images/iconos/PostgresSQL.svg" },
       { name: "MongoDB", icon: "/assets/images/iconos/MongoDB.svg" },
       { name: "PHPUnit", icon: "/assets/images/iconos/phpunit.svg" },
-      { name: "Pest", kind: "text" },
+      { name: "Pest", icon: "/assets/images/iconos/Pest.svg" },
       { name: "Jest", icon: "/assets/images/iconos/Jest.svg" },
     ],
   },

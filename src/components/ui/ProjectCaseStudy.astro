@@ -1,6 +1,7 @@
 ---
 import { projects } from "../../data/projects";
 import { sanitizeDescription } from "../../utils/rich-description.mjs";
+import TechChip from "./TechChip.astro";
 
 const ordered = [
   ...projects.filter((project) => project.featured !== false),
@@ -44,7 +45,7 @@ const currentStacked =
         <p id="project-case-desc" class="project-case__desc font-fira" hidden={current.descHtml !== undefined}>{current.desc}</p>
         <p id="project-case-learn" class="project-case__learn font-fira">{current.learn}</p>
         <ul id="project-case-stack" class="project-case__stack font-fira" aria-label="Tecnologías del proyecto">
-          {current.stack.map((item) => <li>{item}</li>)}
+          {current.stack.map((item) => <TechChip name={item} />)}
         </ul>
         <div id="project-case-links" class="project-case__links">
           {

@@ -1233,21 +1233,15 @@
 .experience-doc__stack {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.32rem;
+  gap: 0.55rem 0.4rem;
   margin: 0.1rem 0 0;
-  padding: 0.55rem 0 0;
+  padding: 0.65rem 0 0;
   list-style: none;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.experience-doc__stack li {
-  padding: 0.28rem 0.55rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
-  font-size: 0.64rem;
-  letter-spacing: 0.04em;
-  color: #e4e4e7;
-  background: rgba(255, 255, 255, 0.04);
+.experience-doc__stack .tech-chip {
+  width: 4.15rem;
 }
 
 @keyframes experience-live {
@@ -1296,7 +1290,7 @@
 #mac-body.mac-bw-theme #mac-portfolio-content .experience-session__history-label,
 #mac-body.mac-bw-theme #mac-portfolio-content .experience-doc__badge,
 #mac-body.mac-bw-theme #mac-portfolio-content .experience-doc__role,
-#mac-body.mac-bw-theme #mac-portfolio-content .experience-doc__stack li,
+#mac-body.mac-bw-theme #mac-portfolio-content .experience-doc__stack .tech-chip,
 #mac-body.mac-bw-theme #mac-portfolio-content .experience-facts strong {
   color: #f4f4f5;
 }
@@ -1614,10 +1608,27 @@
   line-clamp: 3;
 }
 
+.project-detail__stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.35rem;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-detail__stack[hidden] {
+  display: none;
+}
+
+.project-detail__stack .tech-chip {
+  width: 4.1rem;
+}
+
 .project-detail__more {
   display: inline-flex;
   align-items: center;
-  margin-top: 1.05rem;
+  margin-top: 0.95rem;
   padding: 0.52rem 0.9rem;
   border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 0.4rem;
@@ -1896,7 +1907,8 @@
 
 #mac-body.mac-bw-theme #mac-portfolio-content .projects-ascent__title,
 #mac-body.mac-bw-theme #mac-portfolio-content .project-pass__title,
-#mac-body.mac-bw-theme #mac-portfolio-content .project-detail__title {
+#mac-body.mac-bw-theme #mac-portfolio-content .project-detail__title,
+#mac-body.mac-bw-theme #mac-portfolio-content .project-detail__stack .tech-chip {
   color: #fff;
 }
 
@@ -2104,20 +2116,14 @@
 .project-case__stack {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 0.55rem 0.4rem;
   margin: 1.1rem 0 0;
   padding: 0;
   list-style: none;
 }
 
-.project-case__stack li {
-  padding: 0.2rem 0.48rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 0.3rem;
-  font-size: 0.62rem;
-  letter-spacing: 0.04em;
-  color: #e4e4e7;
-  background: rgba(255, 255, 255, 0.03);
+.project-case__stack .tech-chip {
+  width: 4.2rem;
 }
 
 .project-case__links {
@@ -2305,6 +2311,12 @@
   letter-spacing: 0.04em;
   text-align: center;
   color: #e4e4e7;
+}
+
+.tech-chip > span:last-child {
+  max-width: 100%;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .tech-chip img,

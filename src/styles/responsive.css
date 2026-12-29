@@ -184,8 +184,17 @@
     line-clamp: 2;
   }
 
+  .project-detail__stack {
+    gap: 0.38rem 0.28rem;
+    margin-top: 0.55rem;
+  }
+
+  .project-detail__stack .tech-chip {
+    width: 3.7rem;
+  }
+
   .project-detail__more {
-    margin-top: 0.65rem;
+    margin-top: 0.62rem;
   }
 
   .project-case__body {

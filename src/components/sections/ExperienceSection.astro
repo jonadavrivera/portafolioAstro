@@ -1,4 +1,5 @@
 ---
+import StackList from "../ui/StackList.astro";
 ---
 
 <section id="experiencia" class="experience-session" aria-labelledby="experiencia-title">
@@ -87,14 +88,10 @@
               <span>Interfaces reactivas</span>
             </li>
           </ul>
-          <ul class="experience-doc__stack font-fira" aria-label="Stack de Corporativo Promenal">
-            <li>PHP</li>
-            <li>Laravel</li>
-            <li>Vue 3</li>
-            <li>Tailwind CSS</li>
-            <li>MySQL</li>
-            <li>Git</li>
-          </ul>
+          <StackList
+            items={["PHP", "Laravel", "Vue 3", "Tailwind CSS", "MySQL", "Git"]}
+            label="Stack de Corporativo Promenal"
+          />
         </div>
       </article>
 
@@ -125,16 +122,10 @@
                 <span>Flutter y notificaciones</span>
               </li>
             </ul>
-            <ul class="experience-doc__stack font-fira" aria-label="Stack de Contacto en Medios">
-              <li>PHP</li>
-              <li>Laravel 12</li>
-              <li>Livewire 3</li>
-              <li>React</li>
-              <li>Flutter</li>
-              <li>MySQL</li>
-              <li>Firebase</li>
-              <li>VPS</li>
-            </ul>
+            <StackList
+              items={["PHP", "Laravel 12", "Livewire 3", "React", "Flutter", "MySQL", "Firebase", "VPS"]}
+              label="Stack de Contacto en Medios"
+            />
           </div>
         </article>
 
@@ -164,14 +155,10 @@
                 <span>Sitios, apps y automatización</span>
               </li>
             </ul>
-            <ul class="experience-doc__stack font-fira" aria-label="Stack de Proyectos Freelance">
-              <li>Laravel</li>
-              <li>Vue 3</li>
-              <li>Flutter</li>
-              <li>GSAP</li>
-              <li>Astro</li>
-              <li>Python</li>
-            </ul>
+            <StackList
+              items={["Laravel", "Vue 3", "Flutter", "GSAP", "Astro", "Python"]}
+              label="Stack de Proyectos Freelance"
+            />
           </div>
         </article>
       </div>

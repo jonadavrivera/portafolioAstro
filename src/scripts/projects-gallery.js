@@ -4,6 +4,7 @@
  * GSAP + ScrollTrigger mueven el pase; Three.js sostiene los anillos de crecimiento.
  */
 import "./three-lite.js";
+import { resolveTech, techMonogram } from "../utils/tech-lookup.ts";
 
 const ABOUT_URL = "jonadavrivera.com/sobre-mi";
 const PROJECTS_URL = "jonadavrivera.com/proyectos";
@@ -282,6 +283,7 @@ export function initProjectsGallery() {
     period: document.getElementById("project-detail-period"),
     title: document.getElementById("project-detail-title"),
     text: document.getElementById("project-detail-text"),
+    stack: document.getElementById("project-detail-stack"),
     level: document.getElementById("projects-level"),
     levelTotal: document.getElementById("projects-level-total"),
     levelName: document.getElementById("projects-level-name"),
@@ -383,6 +385,35 @@ export function initProjectsGallery() {
     caption.textContent = value;
   }
 
+  function createTechChip(name) {
+    const resolved = resolveTech(name);
+    const chip = document.createElement("li");
+    chip.className = "tech-chip";
+
+    if (resolved.kind === "react") {
+      chip.insertAdjacentHTML(
+        "afterbegin",
+        `<svg class="tech-chip__react" viewBox="-11.5 -10.232 23 20.463" aria-hidden="true"><circle cx="0" cy="0" r="2.05" fill="currentColor"></circle><g stroke="currentColor" stroke-width="1" fill="none"><ellipse rx="11" ry="4.2"></ellipse><ellipse rx="11" ry="4.2" transform="rotate(60)"></ellipse><ellipse rx="11" ry="4.2" transform="rotate(120)"></ellipse></g></svg>`,
+      );
+    } else if (resolved.icon) {
+      const image = document.createElement("img");
+      image.src = resolved.icon;
+      image.alt = "";
+      chip.append(image);
+    } else {
+      const mark = document.createElement("span");
+      mark.className = "tech-chip__text";
+      mark.setAttribute("aria-hidden", "true");
+      mark.textContent = techMonogram(name);
+      chip.append(mark);
+    }
+
+    const label = document.createElement("span");
+    label.textContent = name;
+    chip.append(label);
+    return chip;
+  }
+
   function fillDetail(card) {
     const id = card.dataset.project;
     const stack = card.dataset.stackJson
@@ -400,6 +431,10 @@ export function initProjectsGallery() {
       if (ui.period) ui.period.textContent = card.dataset.period || "";
       if (ui.title) ui.title.textContent = card.dataset.shortTitle || card.dataset.title || "";
       if (ui.text) ui.text.textContent = card.dataset.desc || card.dataset.text || "";
+      if (ui.stack) {
+        ui.stack.replaceChildren(...stack.map((item) => createTechChip(item)));
+        ui.stack.hidden = stack.length === 0;
+      }
       if (ui.level) ui.level.textContent = pad(visibleIndex + 1);
       if (ui.levelTotal) ui.levelTotal.textContent = pad(list.length);
       if (ui.levelName) ui.levelName.textContent = card.dataset.level || "";
@@ -415,11 +450,7 @@ export function initProjectsGallery() {
     renderCaseGallery(card);
     if (ui.caseStack) {
       ui.caseStack.replaceChildren(
-        ...stack.map((item) => {
-          const li = document.createElement("li");
-          li.textContent = item;
-          return li;
-        }),
+        ...stack.map((item) => createTechChip(item)),
       );
     }
     if (ui.caseLinks) {
@@ -626,6 +657,23 @@ export function initProjectsGallery() {
     section.style.setProperty("--pass-image", imageHeight + "px");
   }
 
+  function frameAlignShift(card) {
+    const frame = card.querySelector(".project-pass__select");
+    const frameHeight = frame ? frame.offsetHeight : card.offsetHeight;
+    const passBox = pass.getBoundingClientRect();
+    const detailBox = detail.getBoundingClientRect();
+    const centeredTop = passBox.top + (pass.clientHeight - frameHeight) / 2;
+    return detailBox.top - centeredTop;
+  }
+
+  function desktopAlignShift(list, cursor) {
+    if (isMobile() || reduceMotion || !list.length || !detail) return 0;
+    const shift = frameAlignShift(list[0]);
+    if (cursor <= 0) return shift;
+    if (cursor >= 1) return 0;
+    return shift * (1 - cursor);
+  }
+
   function applyProgress(progress) {
     const list = visibleCards();
     const count = list.length;
@@ -634,11 +682,12 @@ export function initProjectsGallery() {
     const cursor = count === 1 ? 0 : progress * (count - 1);
     const mobile = isMobile();
     const gap = Math.max(mobile ? 132 : 260, pass.clientHeight * (mobile ? 0.5 : 0.78));
+    const alignShift = desktopAlignShift(list, cursor);
 
     list.forEach((card, index) => {
       const offset = index - cursor;
       const abs = Math.abs(offset);
-      let y = reduceMotion ? 0 : offset * gap;
+      let y = reduceMotion ? 0 : offset * gap + alignShift;
       if (mobile && !reduceMotion && abs < 0.55) {
         const maxShift = Math.max(6, (pass.clientHeight - card.offsetHeight) * 0.18);
         y = Math.max(-maxShift, Math.min(maxShift, y));

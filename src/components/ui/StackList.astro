@@ -1,4 +1,6 @@
 ---
+import TechChip from "./TechChip.astro";
+
 interface Props {
   items: string[];
   class?: string;
@@ -9,5 +11,5 @@ const { items, class: className = "experience-doc__stack font-fira", label } = A
 ---
 
 <ul class={className} aria-label={label}>
-  {items.map((item) => <li>{item}</li>)}
+  {items.map((item) => <TechChip name={item} />)}
 </ul>
