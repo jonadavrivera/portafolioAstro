@@ -1,4 +1,5 @@
 ---
+import NavIcon from "../layout/NavIcon.astro";
 ---
 
 <section id="cierre" class="deploy-live" aria-labelledby="cierre-title">
@@ -9,9 +10,18 @@
                   <p class="deploy-live__text font-fira">Si quieres colaborar o platicar de una idea, aquí puedes escribirme.</p>
                   <p class="deploy-live__text font-fira">Sigo aprendiendo y construyendo. Cuando quieras, empezamos.</p>
                   <div class="deploy-live__actions">
-                    <button type="button" class="deploy-live__button font-fira" data-contact-open>Contactar</button>
-                    <a class="deploy-live__link font-fira" href="https://github.com/jonadavrivera" target="_blank" rel="noopener noreferrer">GitHub</a>
-                    <a class="deploy-live__link font-fira" href="https://www.linkedin.com/in/jonathan-david-rivera-ord/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                    <button type="button" class="deploy-live__button font-fira" data-contact-open>
+                      <NavIcon name="mail" />
+                      <span>Contactar</span>
+                    </button>
+                    <a class="deploy-live__link font-fira" href="https://github.com/jonadavrivera" target="_blank" rel="noopener noreferrer">
+                      <NavIcon name="github" />
+                      <span>GitHub</span>
+                    </a>
+                    <a class="deploy-live__link font-fira" href="https://www.linkedin.com/in/jonathan-david-rivera-ord/" target="_blank" rel="noopener noreferrer">
+                      <NavIcon name="linkedin" />
+                      <span>LinkedIn</span>
+                    </a>
                   </div>
                 </div>
                 <footer class="deploy-live__brand">

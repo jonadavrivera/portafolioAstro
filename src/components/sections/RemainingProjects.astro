@@ -6,53 +6,119 @@ import TechChip from "../ui/TechChip.astro";
 interface Props {
   projects: Project[];
   standalone?: boolean;
+  catalog?: boolean;
+  restOnly?: boolean;
 }
 
-const { projects, standalone = false } = Astro.props;
+const { projects, standalone = false, catalog = false, restOnly = false } = Astro.props;
+const title = standalone ? "PROYECTOS" : catalog ? "TODOS LOS PROYECTOS" : "MÁS PROYECTOS";
+const count = String(projects.length).padStart(2, "0");
+const invite = restOnly
+  ? `Hay ${count} proyectos más. Ábrelos, filtra por categoría y entra a cada ficha.`
+  : `Hay ${count} proyectos para ver. Filtra por categoría y entra a la ficha de cada uno.`;
 ---
 
 <section
   id={standalone ? "proyectos" : "mas-proyectos"}
-  class="remaining-projects"
+  class:list={["remaining-projects", { "is-catalog": catalog }]}
   aria-labelledby="remaining-projects-title"
 >
-  <header class="remaining-projects__header">
-    <p class="projects-ascent__kicker font-fira">// 03 · MÁS PROYECTOS</p>
-    <h2 id="remaining-projects-title" class="remaining-projects__title font-fira">
-      {standalone ? "PROYECTOS" : "MÁS PROYECTOS"}
-    </h2>
-  </header>
+  {
+    catalog && !standalone && (
+      <div class="remaining-projects__atmosphere" aria-hidden="true">
+        <div class="remaining-projects__glow"></div>
+        <div class="remaining-projects__grid-bg"></div>
+      </div>
+    )
+  }
 
-  <div class="remaining-projects__grid">
+  <div class="remaining-projects__layout">
     {
-      projects.map((project) => (
-        <article class="remaining-project" {...projectAttributes(project)}>
-          {
-            project.image && (
-              <div class="remaining-project__media">
-                <img src={project.image} alt={project.imageAlt} loading="lazy" decoding="async" />
-              </div>
-            )
-          }
-          <div class="remaining-project__body">
-            <p class="remaining-project__meta font-fira">
-              {[project.category, project.period].filter(Boolean).join(" · ")}
-            </p>
-            <h3 class="font-fira">{project.title}</h3>
-            <p class="remaining-project__desc font-fira">{project.desc || project.text}</p>
-            {
-              project.stack.length > 0 && (
-                <ul class="project-case__stack font-fira" aria-label="Tecnologías del proyecto">
-                  {project.stack.map((item) => <TechChip name={item} />)}
-                </ul>
-              )
-            }
-            <button type="button" class="project-detail__link font-fira remaining-project__open" data-open-project>
-              Ver información completa
-            </button>
-          </div>
-        </article>
-      ))
+      catalog && !standalone ? (
+        <h2 id="remaining-projects-title" class="remaining-projects__sr-title">
+          {title}
+        </h2>
+      ) : (
+        <header class="remaining-projects__header">
+          <p class="remaining-projects__kicker font-fira">// 03 · MÁS PROYECTOS</p>
+          <h2 id="remaining-projects-title" class="remaining-projects__title font-fira">
+            {title}
+          </h2>
+        </header>
+      )
     }
+
+    {
+      catalog && !standalone && (
+        <div class="remaining-projects__invite-bar">
+          <div class="remaining-projects__thumbs" aria-hidden="true">
+            {projects.slice(0, 4).map((project) => (
+              <img src={project.image} alt="" loading="lazy" decoding="async" />
+            ))}
+          </div>
+          <p class="remaining-projects__invite-bar-copy font-fira">{invite}</p>
+          <button
+            type="button"
+            id="projects-all-toggle"
+            class="remaining-projects__toggle font-fira"
+            aria-expanded="false"
+            aria-controls="projects-all-panel"
+          >
+            <span data-toggle-label>Ver todos los proyectos</span>
+            <span class="remaining-projects__toggle-icon" aria-hidden="true">→</span>
+          </button>
+        </div>
+      )
+    }
+
+    <div
+      id="projects-all-panel"
+      class="remaining-projects__panel"
+      hidden={catalog && !standalone}
+    >
+      <div class="remaining-projects__filters projects-ascent__filters" role="tablist" aria-label="Filtrar todos los proyectos por tipo">
+        <button type="button" class="projects-ascent__filter is-active" data-filter="todos" role="tab" aria-selected="true">Todos</button>
+        <button type="button" class="projects-ascent__filter" data-filter="movil" role="tab" aria-selected="false">Móvil</button>
+        <button type="button" class="projects-ascent__filter" data-filter="web" role="tab" aria-selected="false">Web</button>
+        <button type="button" class="projects-ascent__filter" data-filter="plataforma" role="tab" aria-selected="false">Plataforma</button>
+      </div>
+
+      <p class="remaining-projects__empty font-fira" data-projects-empty hidden>
+        No hay proyectos en esta categoría.
+      </p>
+
+      <div class="remaining-projects__grid">
+        {
+          projects.map((project) => (
+            <article class="remaining-project" {...projectAttributes(project)}>
+              {
+                project.image && (
+                  <div class="remaining-project__media">
+                    <img src={project.image} alt={project.imageAlt} loading="lazy" decoding="async" />
+                  </div>
+                )
+              }
+              <div class="remaining-project__body">
+                <p class="remaining-project__meta font-fira">
+                  {[project.category, project.period].filter(Boolean).join(" · ")}
+                </p>
+                <h3 class="font-fira">{project.title}</h3>
+                <p class="remaining-project__desc font-fira">{project.desc || project.text}</p>
+                {
+                  project.stack.length > 0 && (
+                    <ul class="project-case__stack font-fira" aria-label="Tecnologías del proyecto">
+                      {project.stack.map((item) => <TechChip name={item} />)}
+                    </ul>
+                  )
+                }
+                <button type="button" class="project-detail__link font-fira remaining-project__open" data-open-project>
+                  Ver información completa
+                </button>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+    </div>
   </div>
 </section>

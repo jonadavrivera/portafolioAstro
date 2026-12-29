@@ -1,5 +1,5 @@
 ---
-import { contactNav, navItems } from "../../data/navigation";
+import { contactNav, navItems, socialLinks } from "../../data/navigation";
 import NavIcon from "./NavIcon.astro";
 ---
 
@@ -36,14 +36,14 @@ import NavIcon from "./NavIcon.astro";
       </div>
     </div>
 
-    <div id="term-dropdown" class="term-card" aria-hidden="true">
+    <div id="term-dropdown" class="term-card" aria-hidden="true" data-lenis-prevent>
       <div class="term-card__inner">
         <div class="term-card__header">
           <span>NAVIGATION // ROUTES</span>
           <span class="term-card__hints">↑↓ · ↵</span>
         </div>
 
-        <ul class="term-list" role="menu">
+        <ul class="term-list" role="menu" data-lenis-prevent>
           {
             navItems.map((item) => (
               <li class="term-item" role="none">
@@ -62,12 +62,28 @@ import NavIcon from "./NavIcon.astro";
           }
         </ul>
 
+        <div class="term-social">
+          {
+            socialLinks.map((item) => (
+              <a
+                href={item.href}
+                class="term-social__btn"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-route={item.route}
+              >
+                <NavIcon name={item.icon} />
+                <span>{item.label}</span>
+              </a>
+            ))
+          }
+        </div>
+
         <div class="term-cta-wrap">
-          <a href={contactNav.href} class="term-cta" data-route={contactNav.route}>
-            <span class="term-cta__status" aria-hidden="true"></span>
-            <span class="term-cta__cmd">&gt;_</span>
+          <button type="button" class="term-cta" data-contact-open data-route={contactNav.route}>
+            <NavIcon name="mail" />
             <span>{contactNav.label}</span>
-          </a>
+          </button>
         </div>
       </div>
     </div>

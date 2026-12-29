@@ -135,10 +135,11 @@ export function initNavigation() {
   const bottomLine = nav.querySelector(".term-burger__line--bottom");
   const card = nav.querySelector(".term-card");
   const cardInner = nav.querySelector(".term-card__inner");
-  const animItems = nav.querySelectorAll(".term-card__header, .term-item, .term-cta-wrap");
-  const navLinks = Array.from(nav.querySelectorAll(".term-link, .term-cta"));
+  const list = nav.querySelector(".term-list");
+  const animItems = nav.querySelectorAll(".term-card__header, .term-item, .term-social, .term-cta-wrap");
+  const navLinks = Array.from(nav.querySelectorAll(".term-link, .term-social__btn, .term-cta"));
 
-  if (!backdrop || !pill || !pillLeft || !pathLink || !routeEl || !toggleBtn || !card || !cardInner) {
+  if (!backdrop || !pill || !pillLeft || !pathLink || !routeEl || !toggleBtn || !card || !cardInner || !list) {
     return;
   }
 
@@ -147,7 +148,46 @@ export function initNavigation() {
   let activeTl = null;
 
   const getOpenWidth = () => Math.min(430, window.innerWidth - 24);
-  const getOpenHeight = () => Math.min(cardInner.offsetHeight, window.innerHeight - 96);
+  const getOpenHeight = () => {
+    const wasOpen = card.classList.contains("is-open");
+    if (wasOpen) card.classList.remove("is-open");
+    const contentHeight = cardInner.offsetHeight;
+    if (wasOpen) card.classList.add("is-open");
+    return Math.min(contentHeight, window.innerHeight - 96);
+  };
+
+  const getLenis = () => window.__portfolioLenis;
+
+  const lockPageScroll = () => {
+    document.documentElement.classList.add("is-menu-open");
+    document.body.classList.add("is-menu-open");
+    const lenis = getLenis();
+    if (lenis && typeof lenis.stop === "function") lenis.stop();
+  };
+
+  const unlockPageScroll = () => {
+    document.documentElement.classList.remove("is-menu-open");
+    document.body.classList.remove("is-menu-open");
+    const lenis = getLenis();
+    if (lenis && typeof lenis.start === "function") lenis.start();
+  };
+
+  const scrollActiveIntoView = () => {
+    const link = navLinks[activeIndex];
+    if (!link || !list.contains(link)) return;
+    link.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
+
+  const wheelDelta = (event) => {
+    if (event.deltaMode === 1) return event.deltaY * 16;
+    if (event.deltaMode === 2) return event.deltaY * list.clientHeight;
+    return event.deltaY;
+  };
+
+  const scrollListBy = (deltaY) => {
+    if (list.scrollHeight <= list.clientHeight + 1) return;
+    list.scrollTop += deltaY;
+  };
 
   const setActiveLink = (index) => {
     navLinks.forEach((link, i) => link.classList.toggle("is-active", i === index));
@@ -157,12 +197,15 @@ export function initNavigation() {
     } else {
       routeEl.textContent = DEFAULT_ROUTE;
     }
+    if (index >= 0) scrollActiveIntoView();
   };
 
   const openMenu = () => {
     if (activeTl) activeTl.kill();
     isOpen = true;
     setActiveLink(-1);
+    list.scrollTop = 0;
+    lockPageScroll();
 
     const targetWidth = getOpenWidth();
     const targetHeight = getOpenHeight();
@@ -221,6 +264,7 @@ export function initNavigation() {
     if (activeTl) activeTl.kill();
     isOpen = false;
     setActiveLink(-1);
+    unlockPageScroll();
 
     toggleBtn.setAttribute("aria-expanded", "false");
     toggleBtn.setAttribute("aria-label", "Abrir menú de navegación (Ctrl + K)");
@@ -258,6 +302,11 @@ export function initNavigation() {
     link.addEventListener("mouseleave", () => setActiveLink(-1));
     link.addEventListener("click", (event) => {
       const href = link.getAttribute("href");
+      if (link.hasAttribute("data-contact-open")) {
+        event.preventDefault();
+        if (isOpen) closeMenu();
+        return;
+      }
       if (href && href.startsWith("#")) {
         event.preventDefault();
         if (isOpen) closeMenu();
@@ -290,6 +339,15 @@ export function initNavigation() {
       navLinks[activeIndex].click();
     }
   });
+
+  const containMenuWheel = (event) => {
+    if (!isOpen) return;
+    event.preventDefault();
+    scrollListBy(wheelDelta(event));
+  };
+
+  card.addEventListener("wheel", containMenuWheel, { passive: false });
+  backdrop.addEventListener("wheel", containMenuWheel, { passive: false });
 
   window.addEventListener("resize", () => {
     if (!isOpen) return;

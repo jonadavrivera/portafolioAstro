@@ -93,45 +93,43 @@
 
 @media (max-width: 1099px) {
   .projects-ascent__layout {
-    grid-template-columns: minmax(14rem, 0.9fr) minmax(18rem, 1.15fr);
-    gap: 0.8rem 1rem;
+    grid-template-columns: minmax(13.5rem, 0.84fr) minmax(16rem, 1.2fr);
+    gap: 0.7rem 0.9rem;
     width: calc(100% - 1.3rem);
-    padding-top: 4.8rem;
-  }
-
-  .project-pass__select img {
-    max-width: 100%;
-    max-height: calc(100cqh - 1.85rem);
+    padding-top: 4.5rem;
   }
 }
 
 @media (max-width: 899px) {
   .projects-ascent__layout {
     grid-template-columns: 1fr;
-    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas:
       "intro"
-      "copy"
-      "image";
-    gap: 0.55rem;
+      "image"
+      "copy";
+    gap: 0.4rem;
     width: calc(100% - 1.15rem);
-    padding: 4.6rem 0 0.7rem;
+    height: 100%;
+    min-height: 0;
+    padding: 3.85rem 0 0.5rem;
   }
 
   .projects-ascent__intro {
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.38rem;
+    gap: 0.28rem;
   }
 
   .projects-ascent__intro-side {
     align-items: flex-start;
     width: 100%;
+    gap: 0.32rem;
   }
 
   .projects-ascent__title {
     max-width: none;
-    font-size: clamp(1.12rem, 5.6vw, 1.48rem);
+    font-size: clamp(1.46rem, 6.4vw, 1.78rem);
   }
 
   .projects-ascent__meter,
@@ -147,8 +145,9 @@
   }
 
   .projects-ascent__pass {
-    height: 17.6rem;
-    min-height: 17.6rem;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
   }
 
   .project-pass {
@@ -157,50 +156,132 @@
     height: 100%;
   }
 
-  .project-pass__select img {
-    max-width: 100%;
-    max-height: calc(100cqh - 1.85rem);
+  .project-pass__select {
+    max-width: min(90%, 27rem);
+  }
+
+  .project-pass__media,
+  .project-pass__media img {
+    max-width: 90cqw;
+    max-height: calc((100cqh - 1.85rem) * 0.9);
   }
 
   .project-detail {
     align-self: stretch;
-    padding: 0.7rem 0.78rem 0.75rem;
+    padding: 0.58rem 0.74rem 0.62rem;
   }
 
   .project-detail__kicker {
+    margin-bottom: 0.22rem;
+    font-size: 0.84rem;
+  }
+
+  .project-detail__meta {
     margin-bottom: 0.32rem;
+    font-size: 0.86rem;
   }
 
   .project-detail__title {
-    font-size: 1.12rem;
+    font-size: 1.42rem;
   }
 
   .project-detail__desc {
-    margin-top: 0.38rem;
+    margin-top: 0.36rem;
     max-width: none;
-    font-size: 0.72rem;
-    line-height: 1.42;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    font-size: 1.05rem;
+    line-height: 1.5;
   }
 
   .project-detail__stack {
-    gap: 0.38rem 0.28rem;
-    margin-top: 0.55rem;
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 0.38rem 0.42rem;
+    margin-top: 0.48rem;
+  }
+
+  .project-detail__stack.is-many {
+    flex-wrap: wrap;
   }
 
   .project-detail__stack .tech-chip {
-    width: 3.7rem;
+    width: 4.35rem;
+    flex: 0 0 auto;
+    font-size: 0.74rem;
   }
 
   .project-detail__more {
-    margin-top: 0.62rem;
+    margin-top: 0.52rem;
+    padding: 0.5rem 0.82rem;
+    font-size: 0.84rem;
   }
 
   .project-case__body {
     grid-template-columns: 1fr;
     grid-template-rows: auto auto;
     padding: 0.8rem;
+  }
+}
+
+@media (max-width: 899px) and (max-height: 640px) {
+  .projects-ascent__layout {
+    gap: 0.32rem;
+    padding: 3.55rem 0 0.4rem;
+  }
+
+  .projects-ascent__kicker {
+    margin-bottom: 0.16rem;
+  }
+
+  .projects-ascent__title {
+    font-size: clamp(1.28rem, 5.4vw, 1.48rem);
+  }
+
+  .projects-ascent__filter {
+    padding: 0.2rem 0.52rem;
+  }
+
+  .project-detail {
+    padding: 0.42rem 0.58rem 0.46rem;
+  }
+
+  .project-detail__kicker {
+    display: none;
+  }
+
+  .project-detail__stack {
+    margin-top: 0.36rem;
+  }
+
+  .project-detail__meta {
+    margin-bottom: 0.18rem;
+  }
+
+  .project-detail__title {
+    font-size: 1.28rem;
+  }
+
+  .project-detail__desc {
+    max-width: none;
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+
+  .project-detail__stack .tech-chip {
+    width: 4.15rem;
+  }
+
+  .project-detail__stack .tech-chip img,
+  .project-detail__stack .tech-chip__react,
+  .project-detail__stack .tech-chip__text {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+
+  .project-detail__more {
+    margin-top: 0.42rem;
+    padding: 0.4rem 0.7rem;
+    font-size: 0.82rem;
   }
 }
 
@@ -215,20 +296,58 @@
   }
 
   .experience-session {
-    padding-top: 1.8rem;
+    padding-top: 4.6rem;
   }
 
   .experience-doc__url {
-    font-size: 0.52rem;
+    font-size: 0.66rem;
+  }
+
+  .experience-doc--featured .experience-doc__body {
+    padding: 0.95rem 0.95rem 1rem;
+  }
+
+  .experience-doc__copy-box,
+  .experience-doc__copy {
+    width: 100%;
+    max-width: none;
   }
 
   .experience-session__kicker {
-    max-width: 8.75rem;
+    max-width: 10.5rem;
     line-height: 1.4;
   }
 }
 
 @media (max-width: 899px) {
+  .remaining-projects {
+    padding-top: 4.6rem;
+    padding-bottom: 2.4rem;
+  }
+
+  .remaining-projects.is-catalog {
+    padding-top: 1.35rem;
+    padding-bottom: 2.2rem;
+  }
+
+  .remaining-projects__heading {
+    align-items: flex-start;
+  }
+
+  .remaining-projects__invite-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.95rem;
+  }
+
+  .remaining-projects__toggle {
+    width: 100%;
+    min-height: 3.7rem;
+    justify-content: space-between;
+    padding: 1.05rem 1.25rem;
+    font-size: 1.05rem;
+  }
+
   .tech-stack__layout,
   .tech-stack__groups,
   .work-pipeline__cards,
@@ -238,7 +357,7 @@
 
   .tech-stack,
   .work-pipeline {
-    padding-top: 2.2rem;
+    padding-top: 4.6rem;
     padding-bottom: 2.4rem;
   }
 
@@ -248,7 +367,7 @@
 
   .cert-carousel {
     --cert-card-w: min(13.4rem, 54%);
-    padding-top: 2.2rem;
+    padding-top: 4.6rem;
     padding-bottom: 1.4rem;
   }
 
@@ -268,7 +387,7 @@
   .deploy-live__layout {
     min-height: auto;
     padding: 0.8rem 0 0;
-    text-align: center;
+    text-align: left;
   }
 
   .deploy-live__copyblock {
@@ -277,15 +396,15 @@
 
   .deploy-live__title {
     max-width: none;
-    margin-inline: auto;
+    margin-inline: 0;
   }
 
   .deploy-live__text {
-    margin-inline: auto;
+    margin-inline: 0;
   }
 
   .deploy-live__actions {
-    justify-content: center;
+    justify-content: flex-start;
   }
 
   .closing-finale__rings {

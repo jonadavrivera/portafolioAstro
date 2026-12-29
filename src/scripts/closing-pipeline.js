@@ -166,7 +166,7 @@ function initTechScene(canvas, section) {
   };
 }
 
-function initContactDialog() {
+export function initContactDialog() {
   const dialog = document.getElementById("contact-dialog");
   const openers = document.querySelectorAll("[data-contact-open]");
   const closers = document.querySelectorAll("[data-contact-close]");
@@ -228,8 +228,6 @@ export function initClosingPipeline() {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const year = document.querySelector("[data-current-year]");
   if (year) year.textContent = String(new Date().getFullYear());
-
-  initContactDialog();
 
   let techScene = null;
   function ensureTechScene() {

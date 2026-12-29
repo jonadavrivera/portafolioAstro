@@ -240,6 +240,10 @@ export function initProjectsGallery() {
   const cards = Array.from(document.querySelectorAll(".project-pass"));
   const remainingCards = Array.from(document.querySelectorAll(".remaining-project"));
   const filters = Array.from(document.querySelectorAll(".projects-ascent__filter"));
+  const allToggle = document.getElementById("projects-all-toggle");
+  const allPanel = document.getElementById("projects-all-panel");
+  const allEmpty = document.querySelector("[data-projects-empty]");
+  let activeFilter = "todos";
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const caseStudy = document.getElementById("project-case");
   const caseClose = document.getElementById("project-case-close");
@@ -422,7 +426,9 @@ export function initProjectsGallery() {
     const links = card.dataset.linksJson
       ? JSON.parse(card.dataset.linksJson)
       : parseLinks(card.dataset.links);
-    const list = card.classList.contains("remaining-project") ? remainingCards : visibleCards();
+    const list = card.classList.contains("remaining-project")
+      ? remainingCards.filter((item) => !item.hidden)
+      : visibleCards();
     const visibleIndex = Math.max(0, list.findIndex((item) => item.dataset.project === id));
 
     if (!card.classList.contains("remaining-project")) {
@@ -434,6 +440,7 @@ export function initProjectsGallery() {
       if (ui.stack) {
         ui.stack.replaceChildren(...stack.map((item) => createTechChip(item)));
         ui.stack.hidden = stack.length === 0;
+        ui.stack.classList.toggle("is-many", stack.length > 4);
       }
       if (ui.level) ui.level.textContent = pad(visibleIndex + 1);
       if (ui.levelTotal) ui.levelTotal.textContent = pad(list.length);
@@ -699,7 +706,7 @@ export function initProjectsGallery() {
           xPercent: 0,
           x: reduceMotion ? 0 : -card.offsetWidth / 2,
           yPercent: reduceMotion || mobile ? 0 : -50,
-          y: mobile && !reduceMotion ? y + 6 : y,
+          y: y,
           scale,
           autoAlpha,
           zIndex: Math.round(24 - abs * 5),
@@ -751,23 +758,74 @@ export function initProjectsGallery() {
     step();
   }
 
-  function applyFilter(filter) {
+  function scrollOffset() {
+    return window.innerWidth < 900 ? 78 : 24;
+  }
+
+  function anchorTop(anchor) {
+    if (!anchor) return 0;
+    return anchor.getBoundingClientRect().top - macBody.getBoundingClientRect().top;
+  }
+
+  function restoreAnchor(anchor, viewportTop) {
+    if (!anchor) return;
+    const delta = anchorTop(anchor) - viewportTop;
+    if (Math.abs(delta) < 1) return;
+    macBody.scrollTop += delta;
+    macBody.dispatchEvent(new Event("scroll"));
+    if (ScrollTrigger) ScrollTrigger.update();
+  }
+
+  function scrollAnchorIntoView(anchor) {
+    if (!anchor) return;
+    const top = macBody.scrollTop + anchorTop(anchor) - scrollOffset();
+    macBody.scrollTop = Math.max(0, top);
+    macBody.dispatchEvent(new Event("scroll"));
+    if (ScrollTrigger) ScrollTrigger.update();
+  }
+
+  function applyFilter(filter, anchor = null) {
+    const viewportTop = anchor ? anchorTop(anchor) : null;
+    activeFilter = filter || "todos";
     filters.forEach((button) => {
-      const active = button.dataset.filter === filter;
+      const active = button.dataset.filter === activeFilter;
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-selected", active ? "true" : "false");
     });
 
     cards.forEach((card) => {
-      const show = filter === "todos" || card.dataset.filter === filter;
+      const show = activeFilter === "todos" || card.dataset.filter === activeFilter;
       card.classList.toggle("is-hidden", !show);
     });
+
+    let visibleRemaining = 0;
+    remainingCards.forEach((card) => {
+      const show = activeFilter === "todos" || card.dataset.filter === activeFilter;
+      card.hidden = !show;
+      card.classList.toggle("is-hidden", !show);
+      if (show) visibleRemaining += 1;
+    });
+    if (allEmpty) allEmpty.hidden = visibleRemaining > 0;
 
     const next = visibleCards()[0];
     currentId = "";
     if (next) setCurrent(next.dataset.project, false);
     refreshTrigger();
-    if (next) scrollToProject(next.dataset.project);
+    if (anchor && viewportTop != null) restoreAnchor(anchor, viewportTop);
+  }
+
+  function setAllProjectsOpen(open) {
+    if (!allPanel || !allToggle) return;
+    const catalogSection = allToggle.closest(".remaining-projects");
+    const banner = catalogSection?.querySelector(".remaining-projects__invite-bar");
+    const label = allToggle.querySelector("[data-toggle-label]");
+    allPanel.hidden = !open;
+    allToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    if (label) label.textContent = open ? "Ocultar todos los proyectos" : "Ver todos los proyectos";
+    else allToggle.textContent = open ? "Ocultar todos los proyectos" : "Ver todos los proyectos";
+    catalogSection?.classList.toggle("is-open", open);
+    refreshTrigger();
+    scrollAnchorIntoView(open ? banner || allPanel : banner || allToggle);
   }
 
   function move(step) {
@@ -845,8 +903,15 @@ export function initProjectsGallery() {
     });
   });
   filters.forEach((button) => {
-    button.addEventListener("click", () => applyFilter(button.dataset.filter));
+    button.addEventListener("click", () => {
+      applyFilter(button.dataset.filter, button);
+    });
   });
+  if (allToggle) {
+    allToggle.addEventListener("click", () => {
+      setAllProjectsOpen(allToggle.getAttribute("aria-expanded") !== "true");
+    });
+  }
 
   if (moreButton) {
     moreButton.addEventListener("click", () => {

@@ -1,6 +1,18 @@
 ---
 interface Props {
-  name: "projects" | "experience" | "stack" | "about" | "process" | "formation";
+  name:
+    | "projects"
+    | "experience"
+    | "stack"
+    | "about"
+    | "process"
+    | "formation"
+    | "github"
+    | "linkedin"
+    | "mail"
+    | "copy"
+    | "whatsapp"
+    | "send";
 }
 
 const { name } = Astro.props;
@@ -8,7 +20,7 @@ const { name } = Astro.props;
 
 {
   name === "projects" && (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
       <rect x="3" y="4" width="18" height="14" rx="2" />
       <path d="M8 20h8M12 18v2" />
     </svg>
@@ -16,7 +28,7 @@ const { name } = Astro.props;
 }
 {
   name === "experience" && (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
       <polyline points="4 17 10 11 4 5" />
       <line x1="12" y1="19" x2="20" y2="19" />
     </svg>
@@ -24,7 +36,7 @@ const { name } = Astro.props;
 }
 {
   name === "stack" && (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
       <polygon points="12 2 2 7 12 12 22 7 12 2" />
       <polyline points="2 17 12 22 22 17" />
       <polyline points="2 12 12 17 22 12" />
@@ -33,7 +45,7 @@ const { name } = Astro.props;
 }
 {
   name === "about" && (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
       <circle cx="12" cy="8" r="4" />
       <path d="M5 20a7 7 0 0 1 14 0" />
     </svg>
@@ -41,16 +53,60 @@ const { name } = Astro.props;
 }
 {
   name === "process" && (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
       <path d="M4 7h16M4 12h10M4 17h13" />
     </svg>
   )
 }
 {
   name === "formation" && (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
       <path d="M3 9.5 12 5l9 4.5-9 4.5L3 9.5Z" />
       <path d="M7 12.2v4.3c0 .8 2.2 2 5 2s5-1.2 5-2v-4.3" />
+    </svg>
+  )
+}
+{
+  name === "github" && (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+      <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.52 2.87 8.35 6.84 9.71.5.1.68-.22.68-.49 0-.24-.01-.87-.01-1.71-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.36 1.12 2.94.86.09-.67.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.7 0 0 .84-.27 2.75 1.05A9.3 9.3 0 0 1 12 6.84c.85 0 1.71.12 2.51.34 1.9-1.32 2.74-1.05 2.74-1.05.55 1.4.2 2.44.1 2.7.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.6.69.49A10.05 10.05 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z" />
+    </svg>
+  )
+}
+{
+  name === "linkedin" && (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+      <path d="M6.54 8.75H3.56V20.5h2.98V8.75ZM5.05 3.5A1.73 1.73 0 1 0 5.06 7a1.73 1.73 0 0 0-.01-3.5ZM20.44 13.4c0-3.18-1.7-4.66-3.96-4.66-1.82 0-2.64 1-3.1 1.71V8.75H10.4c.04.86 0 11.75 0 11.75h2.98v-6.56c0-.35.03-.7.13-.95.28-.7.92-1.42 2-1.42 1.41 0 1.97 1.07 1.97 2.64v6.29h2.98V13.4Z" />
+    </svg>
+  )
+}
+{
+  name === "mail" && (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m4 7 8 6 8-6" />
+    </svg>
+  )
+}
+{
+  name === "copy" && (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <rect x="8" y="8" width="12" height="12" rx="2" />
+      <path d="M4 16V6a2 2 0 0 1 2-2h10" />
+    </svg>
+  )
+}
+{
+  name === "whatsapp" && (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+      <path d="M12.04 3.5A8.45 8.45 0 0 0 3.6 11.9c0 1.49.39 2.94 1.13 4.22L3.5 20.5l4.5-1.18a8.5 8.5 0 0 0 4.04 1.03h.01A8.45 8.45 0 0 0 20.5 11.9 8.45 8.45 0 0 0 12.04 3.5Zm4.93 12.02c-.21.58-1.2 1.07-1.67 1.14-.43.06-.97.09-1.57-.1-.36-.11-.82-.27-1.41-.53-2.48-1.07-4.1-3.57-4.22-3.73-.12-.16-1-1.33-1-2.54 0-1.2.63-1.8.85-2.04.21-.24.47-.3.63-.3h.45c.14 0 .34-.05.53.4.21.5.7 1.72.76 1.84.06.12.1.27.02.43-.08.16-.12.27-.24.41-.12.14-.25.32-.36.43-.12.12-.24.24-.1.47.14.24.62 1.02 1.33 1.65.92.82 1.69 1.07 1.93 1.19.24.12.38.1.52-.06.14-.16.6-.7.76-.94.16-.24.32-.2.53-.12.21.08 1.35.64 1.58.75.23.12.38.17.44.27.06.1.06.56-.15 1.14Z" />
+    </svg>
+  )
+}
+{
+  name === "send" && (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M4 12 20 4l-6.5 16-2.2-6.3L4 12Z" />
     </svg>
   )
 }

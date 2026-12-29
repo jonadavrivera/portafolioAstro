@@ -6,6 +6,52 @@
   font-family: var(--font-display);
 }
 
+.section-kicker,
+.experience-session__kicker,
+.projects-ascent__kicker,
+.remaining-projects__kicker,
+.tech-stack__kicker,
+.work-pipeline__kicker,
+.cert-carousel__kicker,
+.deploy-live__badge {
+  margin: 0 0 0.55rem;
+  font-size: var(--type-kicker);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--color-text-muted);
+}
+
+.section-title,
+.experience-session__title,
+.projects-ascent__title,
+.tech-stack__title,
+.work-pipeline__title,
+.cert-carousel__title,
+.remaining-projects__title {
+  margin: 0;
+  font-size: var(--type-section);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+  text-align: left;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.section-lead,
+.tech-stack__lead,
+.work-pipeline__lead,
+.cert-carousel__lead,
+.remaining-projects__lead {
+  margin: 0.7rem 0 0;
+  max-width: 46rem;
+  font-size: var(--type-lead);
+  line-height: var(--leading-body);
+  text-align: left;
+  color: rgb(180 180 188);
+}
+
 .font-jetbrains,
 .font-inter,
 .font-fira {

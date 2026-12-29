@@ -7,6 +7,13 @@ export interface NavItem {
   icon: "projects" | "experience" | "stack" | "about" | "process" | "formation";
 }
 
+export interface SocialLink {
+  href: string;
+  route: string;
+  label: string;
+  icon: "github" | "linkedin";
+}
+
 export const navItems: NavItem[] = [
   {
     href: "#proyectos",
@@ -58,8 +65,22 @@ export const navItems: NavItem[] = [
   },
 ];
 
+export const socialLinks: SocialLink[] = [
+  {
+    href: "https://github.com/jonadavrivera",
+    route: "github.com/jonadavrivera",
+    label: "GitHub",
+    icon: "github",
+  },
+  {
+    href: "https://www.linkedin.com/in/jonathan-david-rivera-ord/",
+    route: "linkedin.com/in/jonathan-david-rivera-ord",
+    label: "LinkedIn",
+    icon: "linkedin",
+  },
+];
+
 export const contactNav = {
-  href: "#cierre",
   route: "portfolio/contact",
   label: "Contact Us",
 };

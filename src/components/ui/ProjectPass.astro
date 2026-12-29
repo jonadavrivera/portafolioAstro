@@ -24,7 +24,9 @@ const { project } = Astro.props;
       <span class="project-pass__route font-fira">{project.route}</span>
     </span>
     <span class="project-pass__scan" aria-hidden="true"></span>
-    <img src={project.image || undefined} alt={project.imageAlt} loading="lazy" decoding="async" />
+    <span class="project-pass__media">
+      <img src={project.image || undefined} alt={project.imageAlt} loading="lazy" decoding="async" />
+    </span>
     <span class="project-pass__body">
       <span class="project-pass__meta font-fira">{project.meta}</span>
       <span class="project-pass__title font-fira">{project.shortTitle}</span>
