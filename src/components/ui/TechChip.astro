@@ -21,8 +21,10 @@ const { item } = Astro.props;
       </svg>
     ) : item.kind === "text" ? (
       <span class="tech-chip__text" aria-hidden="true">{item.name}</span>
-    ) : (
+    ) : item.icon ? (
       <img src={item.icon} alt="" />
+    ) : (
+      <span class="tech-chip__text" aria-hidden="true">{item.name}</span>
     )
   }
   <span>{item.name}</span>

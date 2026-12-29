@@ -36,7 +36,7 @@ export async function loadCertificates() {
     const response = await fetch("/data/certificates.json");
     if (!response.ok) throw new Error("No se pudo leer certificates.json");
     const data = await response.json();
-    if (!Array.isArray(data.certificates) || !data.certificates.length) {
+    if (!Array.isArray(data.certificates)) {
       return FALLBACK_CERTIFICATES;
     }
     return data.certificates.filter((item) => item && item.image && item.title);

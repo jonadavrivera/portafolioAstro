@@ -1,33 +1,17 @@
 ---
 import type { Project } from "../../data/projects";
+import { projectAttributes } from "../../utils/project-attributes";
 
 interface Props {
   project: Project;
 }
 
 const { project } = Astro.props;
-const stackAttr = project.stack.join("|");
-const linksAttr = project.links.map((link) => `${link.label}|${link.href}`).join(";");
 ---
 
 <article
   class:list={["project-pass", { "is-current": project.current }]}
-  data-project={project.id}
-  data-route={project.route}
-  data-filter={project.filter}
-  data-index={project.index}
-  data-period={project.period}
-  data-category={project.category}
-  data-level={project.level}
-  data-title={project.title}
-  data-short-title={project.shortTitle}
-  data-learn={project.learn}
-  data-desc={project.desc}
-  data-text={project.text}
-  data-image={project.image}
-  data-alt={project.imageAlt}
-  data-stack={stackAttr}
-  data-links={linksAttr}
+  {...projectAttributes(project)}
 >
   <button type="button" class="project-pass__select" aria-pressed={project.current ? "true" : "false"}>
     <span class="project-pass__chrome">
@@ -35,7 +19,7 @@ const linksAttr = project.links.map((link) => `${link.label}|${link.href}`).join
       <span class="project-pass__route font-fira">{project.route}</span>
     </span>
     <span class="project-pass__scan" aria-hidden="true"></span>
-    <img src={project.image} alt={project.imageAlt} loading="lazy" decoding="async" />
+    <img src={project.image || undefined} alt={project.imageAlt} loading="lazy" decoding="async" />
     <span class="project-pass__body">
       <span class="project-pass__meta font-fira">{project.meta}</span>
       <span class="project-pass__title font-fira">{project.shortTitle}</span>

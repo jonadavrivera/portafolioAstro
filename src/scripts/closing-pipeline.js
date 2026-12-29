@@ -264,22 +264,22 @@ export function initClosingPipeline() {
 
   function renderCertificateFallback(certificates) {
     if (!certList) return;
-    certList.innerHTML = certificates
-      .map(
-        (item) =>
-          '<li><img src="' +
-          item.image +
-          '" alt="' +
-          (item.alt || item.title) +
-          '" /><span class="font-fira">' +
-          item.title +
-          " · " +
-          item.issuer +
-          "</span><span class=\"font-fira\">" +
-          (item.description || "") +
-          "</span></li>"
-      )
-      .join("");
+    certList.replaceChildren(
+      ...certificates.map((item) => {
+        const li = document.createElement("li");
+        const img = document.createElement("img");
+        img.src = item.image;
+        img.alt = item.alt || item.title;
+        const title = document.createElement("span");
+        title.className = "font-fira";
+        title.textContent = item.title + " · " + item.issuer;
+        const description = document.createElement("span");
+        description.className = "font-fira";
+        description.textContent = item.description || "";
+        li.append(img, title, description);
+        return li;
+      }),
+    );
   }
 
   function applyProcess(progress) {
@@ -395,6 +395,14 @@ export function initClosingPipeline() {
 
   loadCertificates().then((certificates) => {
     renderCertificateFallback(certificates);
+    if (!certificates.length) {
+      formacion.querySelectorAll("[data-cert-index], [data-cert-now], [data-cert-desc]").forEach((el) => {
+        el.textContent = "";
+      });
+      formacion.querySelectorAll("[data-cert-prev], [data-cert-next]").forEach((el) => {
+        el.disabled = true;
+      });
+    }
     if (reduceMotion) {
       formacion.classList.add("is-reduced");
     } else {

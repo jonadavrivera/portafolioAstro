@@ -1,0 +1,245 @@
+---
+if (!import.meta.env.DEV) {
+  return new Response(null, { status: 404 });
+}
+
+Astro.response.headers.set("Cache-Control", "no-store");
+Astro.response.headers.set("X-Frame-Options", "DENY");
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Admin Local — Portafolio</title>
+    <script is:inline>
+      (() => {
+        const OriginalWebSocket = window.WebSocket;
+        window.WebSocket = class extends OriginalWebSocket {
+          constructor(...args) {
+            super(...args);
+            const add = this.addEventListener.bind(this);
+            this.addEventListener = (type, listener, options) => {
+              if (type === "message" && typeof listener === "function") {
+                add(
+                  type,
+                  function (event) {
+                    try {
+                      const payload = JSON.parse(event.data);
+                      const recent =
+                        window.__portfolioAdminWriting &&
+                        Date.now() - window.__portfolioAdminWriting < 5000;
+                      const managed =
+                        typeof payload.triggeredBy === "string" &&
+                        /\/(src\/data\/(projects|technologies)\.ts|public\/data\/certificates\.json|public\/images\/.*|public\/assets\/images\/certificados\/.*)$/.test(
+                          payload.triggeredBy,
+                        );
+                      if (
+                        payload.type === "full-reload" &&
+                        (managed || (recent && !payload.triggeredBy))
+                      ) {
+                        return;
+                      }
+                    } catch {}
+                    return listener.call(this, event);
+                  },
+                  options,
+                );
+                return;
+              }
+              return add(type, listener, options);
+            };
+          }
+        };
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <strong>Admin Local</strong>
+        <span class="dev-badge">DEV</span>
+        <p>Proyectos, historias, tecnologías y certificados</p>
+      </div>
+      <div class="actions">
+        <span id="status" role="status" aria-live="polite">Cargando...</span>
+        <a href="/" target="_blank" rel="noopener">Ver portafolio ↗</a>
+        <button id="discard" class="secondary" type="button" disabled>Descartar cambios</button>
+        <button id="saveAll" class="primary" type="button" disabled>Guardar todo en disco</button>
+      </div>
+    </header>
+
+    <div class="layout" id="adminLayout">
+      <aside class="panel sidebar">
+        <nav class="tabs" role="tablist" aria-label="Contenido del portafolio">
+          <button type="button" role="tab" data-tab="projects" class="secondary">Proyectos</button>
+          <button type="button" role="tab" data-tab="techGroups" class="secondary">Tecnologías</button>
+          <button type="button" role="tab" data-tab="certificates" class="secondary">Certificados</button>
+        </nav>
+        <div id="sidebarList"></div>
+        <div id="addActions" class="add-actions"></div>
+      </aside>
+      <main class="panel" id="editor"><p>Cargando contenido...</p></main>
+    </div>
+
+    <datalist id="code-languages">
+      <option value="ts"></option>
+      <option value="js"></option>
+      <option value="tsx"></option>
+      <option value="astro"></option>
+      <option value="html"></option>
+      <option value="css"></option>
+      <option value="php"></option>
+      <option value="dart"></option>
+      <option value="sql"></option>
+      <option value="bash"></option>
+      <option value="json"></option>
+    </datalist>
+
+    <script>
+      if (import.meta.env.DEV) {
+        import("../scripts/admin-local.js");
+      }
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  :root { color-scheme: dark; font-family: system-ui, -apple-system, sans-serif; background: #0f1115; color: #e6e8ec; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #0f1115; color: #e6e8ec; }
+  [hidden] { display: none !important; }
+  h1, h2, p { margin-top: 0; }
+  h1 { font-size: 24px; margin-bottom: 0; overflow-wrap: anywhere; }
+  h2 { font-size: 17px; margin-bottom: 16px; }
+  a { color: #93c5fd; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; max-width: 1360px; margin: 0 auto 20px; gap: 16px; flex-wrap: wrap; }
+  .topbar > div:first-child > strong { font-size: 20px; }
+  .topbar p { color: #9aa3b2; font-size: 13px; margin: 5px 0 0; }
+  .dev-badge { margin-left: 8px; padding: 3px 7px; border: 1px solid #36517c; border-radius: 5px; color: #93c5fd; font-size: 11px; vertical-align: middle; }
+  .layout { display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 20px; max-width: 1360px; margin: 0 auto; align-items: start; }
+  .panel { background: #171a21; border: 1px solid #2a2f3a; border-radius: 12px; padding: 20px; min-width: 0; }
+  .sidebar { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 18px; }
+  .tabs button { flex: 1; padding: 8px 5px; font-size: 12px; }
+  .tabs button.active { background: #2563eb; }
+  .group-title { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #9aa3b2; margin: 18px 0 10px; }
+  .group-title:first-child { margin-top: 0; }
+  .list-item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 7px; margin-bottom: 6px; background: #1e232d; font-weight: 500; overflow-wrap: anywhere; }
+  .list-item:hover { background: #293140; }
+  .list-item.active { background: #1d3150; outline: 1px solid #3b82f6; }
+  .list-item small { color: #9aa3b2; font-weight: 400; }
+  .add-actions { display: grid; gap: 8px; margin-top: 16px; }
+  button { font: inherit; font-size: 13px; background: #2563eb; color: #fff; border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer; font-weight: 600; }
+  button.secondary { background: #2a303d; }
+  button.danger { background: #7f1d1d; }
+  button:hover:not(:disabled) { filter: brightness(1.15); }
+  button:disabled { opacity: .4; cursor: default; }
+  :focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+  label { display: block; font-size: 12px; color: #b0b8c5; margin-bottom: 6px; }
+  input, textarea, select { width: 100%; background: #0f1115; color: #fff; border: 1px solid #343c4b; border-radius: 6px; padding: 9px 10px; font: inherit; font-size: 14px; }
+  input[type="file"] { font-size: 12px; padding: 6px; }
+  textarea { min-height: 84px; resize: vertical; line-height: 1.5; }
+  .code-input, pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .field { min-width: 0; margin-bottom: 12px; }
+  .grid > .field { margin-bottom: 0; }
+  .wide { grid-column: 1 / -1; }
+  .editor-header, .section-heading, .block-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .editor-header { padding-bottom: 20px; border-bottom: 1px solid #2a2f3a; }
+  .editor-header > div:first-child { min-width: 0; flex: 1; }
+  .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: #93c5fd; margin-bottom: 6px; }
+  .editor-section { padding: 22px 0; border-bottom: 1px solid #2a2f3a; }
+  .editor-section:last-child { border-bottom: 0; padding-bottom: 0; }
+  .section-heading { margin-bottom: 16px; }
+  .section-heading h2 { margin-bottom: 5px; }
+  .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .actions.end { justify-content: flex-end; margin-top: 12px; }
+  .hint { display: block; color: #9aa3b2; font-size: 12px; line-height: 1.5; margin: 5px 0 0; }
+  .empty-list { margin-bottom: 8px; }
+  .check { display: inline-flex; align-items: center; gap: 7px; margin: 0; cursor: pointer; color: #e6e8ec; font-size: 13px; }
+  .check input { width: auto; accent-color: #3b82f6; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip { background: #232834; padding: 6px 10px; border-radius: 999px; }
+  .chip:has(input:checked) { background: #1d3b65; }
+  .inline-add { display: flex; gap: 8px; }
+  .inline-add button { white-space: nowrap; }
+  .nested-item, .block { border: 1px solid #343c4b; border-radius: 8px; padding: 14px; margin-bottom: 12px; background: #12151b; }
+  .block { border-style: dashed; }
+  .block-header { margin-bottom: 12px; font-size: 13px; }
+  .block > .field:last-child { margin-bottom: 0; }
+  .image-field { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; align-items: center; }
+  .image-thumb { width: 150px; height: 105px; }
+  .image-preview { width: 100%; height: 100%; object-fit: contain; border-radius: 7px; background: #0b0d11; border: 1px solid #2a2f3a; }
+  .image-empty { display: flex; align-items: center; justify-content: center; text-align: center; color: #8d96a5; font-size: 12px; padding: 8px; }
+  .image-controls .field:last-child { margin-bottom: 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: 16px; }
+  details[open] summary { margin-bottom: 16px; }
+  .empty-blocks { border: 1px dashed #343c4b; padding: 24px; text-align: center; border-radius: 8px; color: #9aa3b2; font-size: 13px; }
+  #status { font-size: 12px; color: #b0b8c5; max-width: 380px; overflow-wrap: anywhere; }
+  .error, #status.error { color: #fca5a5; }
+  .topbar a { font-size: 13px; margin: 0 6px; }
+  .blog-preview { max-width: 760px; line-height: 1.7; }
+  .blog-preview .paragraph { white-space: pre-wrap; }
+  .blog-preview figure { margin: 20px 0; }
+  .blog-preview img { display: block; max-width: 100%; border-radius: 8px; }
+  .blog-preview figcaption { color: #9aa3b2; font-size: 12px; margin-top: 6px; }
+  .blog-preview pre { overflow: auto; padding: 16px; background: #0b0d11; border-radius: 8px; }
+  :root, .jodit_theme_dark, .jodit-dialog_theme_dark {
+    --jd-dark-background-color: #0f1115;
+    --jd-dark-background-darknes: #171a21;
+    --jd-dark-border-color: #343c4b;
+    --jd-dark-text-color: #e6e8ec;
+    --jd-dark-toolbar-color: #1e232d;
+    --jd-dark-toolbar-seperator-color1: #343c4b;
+    --jd-dark-toolbar-seperator-color2: #343c4b;
+    --jd-dark-toolbar-seperator-color3: #343c4b;
+  }
+  .jodit-container.jodit_theme_dark { --jd-color-border: #343c4b; border-color: #343c4b; }
+  .jodit-container .jodit-workplace { background: #0f1115; }
+  .rich-description-field { min-width: 0; }
+  .jodit-container { max-width: 100%; border-radius: 8px; }
+  .jodit-container button,
+  .jodit-popup button,
+  .jodit-dialog button {
+    font-size: inherit;
+    background: transparent;
+    color: inherit;
+    border: 0;
+    border-radius: 4px;
+    padding: 4px;
+    font-weight: inherit;
+  }
+  .jodit-container button:hover:not(:disabled),
+  .jodit-popup button:hover:not(:disabled),
+  .jodit-dialog button:hover:not(:disabled) { background: rgba(255, 255, 255, .1); filter: none; }
+  .jodit-container .jodit-toolbar-button_active,
+  .jodit-container .jodit-toolbar-button.jodit-toolbar-button_active { background: rgba(59, 130, 246, .3); }
+  .jodit-container input,
+  .jodit-popup input,
+  .jodit-dialog input,
+  .jodit-popup select,
+  .jodit-dialog select,
+  .jodit-popup textarea,
+  .jodit-dialog textarea { width: auto; max-width: 100%; }
+  .jodit-container .jodit-source { width: 100%; resize: none; }
+  .jodit-wysiwyg { text-align: left; overflow-wrap: anywhere; }
+  .jodit-wysiwyg img { max-width: 100%; }
+  .jodit-wysiwyg ul { list-style: disc; padding-left: 1.6em; }
+  .jodit-wysiwyg ol { list-style: decimal; padding-left: 1.6em; }
+  .jodit-wysiwyg p { margin: 0 0 .8em; }
+  @media (max-width: 850px) {
+    body { padding: 12px; }
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .sidebar { position: static; max-height: none; }
+    .panel { padding: 14px; }
+  }
+  @media (max-width: 560px) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .image-field { grid-template-columns: minmax(0, 1fr); }
+    .image-thumb { width: 100%; height: 150px; }
+    .inline-add { flex-direction: column; }
+  }
+</style>

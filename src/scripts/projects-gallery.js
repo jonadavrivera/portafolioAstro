@@ -23,9 +23,11 @@ export function isInspectingProjects() {
     const nextRect = next.getBoundingClientRect();
     if (nextRect.top <= bodyRect.top + bodyRect.height * 0.58) return false;
   }
+  const remaining = document.getElementById("mas-proyectos");
+  const bottom = remaining ? remaining.getBoundingClientRect().bottom : sectionRect.bottom;
   return (
     sectionRect.top <= bodyRect.top + bodyRect.height * 0.58 &&
-    sectionRect.bottom > bodyRect.top + 48
+    bottom > bodyRect.top + 48
   );
 }
 
@@ -229,12 +231,13 @@ function parseLinks(raw) {
 export function initProjectsGallery() {
   const gsap = window.gsap;
   const ScrollTrigger = window.ScrollTrigger;
-  const section = document.getElementById("proyectos");
+  let section = document.getElementById("proyectos");
   const macBody = document.getElementById("mac-body");
   const canvas = document.getElementById("projects-webgl");
-  const pass = section && section.querySelector("[data-projects-pass]");
-  const detail = document.getElementById("project-detail");
+  let pass = section && section.querySelector("[data-projects-pass]");
+  let detail = document.getElementById("project-detail");
   const cards = Array.from(document.querySelectorAll(".project-pass"));
+  const remainingCards = Array.from(document.querySelectorAll(".remaining-project"));
   const filters = Array.from(document.querySelectorAll(".projects-ascent__filter"));
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const caseStudy = document.getElementById("project-case");
@@ -243,7 +246,14 @@ export function initProjectsGallery() {
   const macWindow = document.getElementById("mac-window");
   const termNav = document.querySelector(".term-nav");
 
-  if (!section || !pass || !detail || !cards.length || !macBody) return null;
+  if (!cards.length && remainingCards.length) {
+    // Permite abrir los proyectos restantes aunque no haya proyectos destacados.
+    section = document.createElement("div");
+    pass = document.createElement("div");
+    detail = document.createElement("div");
+  }
+
+  if (!section || !pass || !detail || (!cards.length && !remainingCards.length) || !macBody) return null;
 
   if (gsap && ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
 
@@ -262,7 +272,7 @@ export function initProjectsGallery() {
     { root: macBody, rootMargin: "180px 0px", threshold: 0.01 }
   );
   sceneBoot.observe(section);
-  let currentId = detail.dataset.project || cards[0].dataset.project;
+  let currentId = detail.dataset.project || cards[0]?.dataset.project || "";
   let revealed = false;
   let fallbackId = 0;
   let trigger = null;
@@ -290,6 +300,7 @@ export function initProjectsGallery() {
   };
   let caseOpen = false;
   let caseTl = null;
+  let caseTrigger = null;
 
   function isMobile() {
     return window.innerWidth < 900;
@@ -305,19 +316,25 @@ export function initProjectsGallery() {
 
   function fillDetail(card) {
     const id = card.dataset.project;
-    const stack = (card.dataset.stack || "").split("|").filter(Boolean);
-    const links = parseLinks(card.dataset.links);
-    const list = visibleCards();
+    const stack = card.dataset.stackJson
+      ? JSON.parse(card.dataset.stackJson)
+      : (card.dataset.stack || "").split("|").filter(Boolean);
+    const links = card.dataset.linksJson
+      ? JSON.parse(card.dataset.linksJson)
+      : parseLinks(card.dataset.links);
+    const list = card.classList.contains("remaining-project") ? remainingCards : visibleCards();
     const visibleIndex = Math.max(0, list.findIndex((item) => item.dataset.project === id));
 
-    detail.dataset.project = id;
-    if (ui.index) ui.index.textContent = pad(visibleIndex + 1) + " / " + pad(list.length);
-    if (ui.period) ui.period.textContent = card.dataset.period || "";
-    if (ui.title) ui.title.textContent = card.dataset.shortTitle || card.dataset.title || "";
-    if (ui.text) ui.text.textContent = card.dataset.desc || card.dataset.text || "";
-    if (ui.level) ui.level.textContent = pad(visibleIndex + 1);
-    if (ui.levelTotal) ui.levelTotal.textContent = pad(list.length);
-    if (ui.levelName) ui.levelName.textContent = card.dataset.level || "";
+    if (!card.classList.contains("remaining-project")) {
+      detail.dataset.project = id;
+      if (ui.index) ui.index.textContent = pad(visibleIndex + 1) + " / " + pad(list.length);
+      if (ui.period) ui.period.textContent = card.dataset.period || "";
+      if (ui.title) ui.title.textContent = card.dataset.shortTitle || card.dataset.title || "";
+      if (ui.text) ui.text.textContent = card.dataset.desc || card.dataset.text || "";
+      if (ui.level) ui.level.textContent = pad(visibleIndex + 1);
+      if (ui.levelTotal) ui.levelTotal.textContent = pad(list.length);
+      if (ui.levelName) ui.levelName.textContent = card.dataset.level || "";
+    }
     if (ui.caseIndex) ui.caseIndex.textContent = pad(visibleIndex + 1) + " / " + pad(list.length);
     if (ui.casePeriod) ui.casePeriod.textContent = card.dataset.period || "";
     if (ui.caseCategory) ui.caseCategory.textContent = card.dataset.category || "";
@@ -327,28 +344,63 @@ export function initProjectsGallery() {
     if (ui.caseLearn) ui.caseLearn.textContent = card.dataset.learn || "";
     if (ui.caseDesc) ui.caseDesc.textContent = card.dataset.desc || "";
     if (ui.caseImage) {
-      ui.caseImage.src = card.dataset.image || "";
+      if (card.dataset.image) ui.caseImage.src = card.dataset.image;
+      else ui.caseImage.removeAttribute("src");
+      ui.caseImage.hidden = !card.dataset.image;
       ui.caseImage.alt = card.dataset.alt || "";
     }
     if (ui.caseStack) {
-      ui.caseStack.innerHTML = stack.map((item) => "<li>" + item + "</li>").join("");
+      ui.caseStack.replaceChildren(
+        ...stack.map((item) => {
+          const li = document.createElement("li");
+          li.textContent = item;
+          return li;
+        }),
+      );
     }
     if (ui.caseLinks) {
-      ui.caseLinks.innerHTML = links
-        .map(
-          (item) =>
-            '<a class="project-detail__link font-fira" href="' +
-            item.href +
-            '" target="_blank" rel="noopener noreferrer">' +
-            item.label +
-            "</a>"
-        )
-        .join("");
+      ui.caseLinks.replaceChildren(
+        ...links.map((item) => {
+          const link = document.createElement("a");
+          link.className = "project-detail__link font-fira";
+          link.href = item.href;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = item.label;
+          return link;
+        }),
+      );
+    }
+
+    const story = document.getElementById("project-case-story");
+    if (story && caseStudy) {
+      const template = Array.from(caseStudy.querySelectorAll("template[data-case-study]")).find(
+        (item) => item.dataset.caseStudy === id,
+      );
+      story.replaceChildren();
+      if (template) story.append(template.content.cloneNode(true));
+      const hasStory = story.childElementCount > 0;
+      story.hidden = !hasStory;
+      const rich = document.getElementById("project-case-rich");
+      const richTemplate = Array.from(caseStudy.querySelectorAll("template[data-rich-description]")).find(
+        (item) => item.dataset.richDescription === id,
+      );
+      if (rich) {
+        rich.replaceChildren();
+        if (richTemplate) rich.append(richTemplate.content.cloneNode(true));
+        rich.hidden = !richTemplate;
+      }
+      if (ui.caseDesc) ui.caseDesc.hidden = Boolean(richTemplate);
+      caseStudy.classList.toggle("has-story", hasStory || Boolean(richTemplate));
+      const windowEl = caseStudy.querySelector(".project-case__window");
+      if (windowEl) windowEl.scrollTop = 0;
+      const copy = caseStudy.querySelector(".project-case__copy");
+      if (copy) copy.scrollTop = 0;
     }
   }
 
   function readCaseFlip(media) {
-    const source = document.querySelector(".project-pass.is-current");
+    const source = caseTrigger?.closest(".remaining-project") || document.querySelector(".project-pass.is-current");
     if (!source || !media) return null;
     const from = source.getBoundingClientRect();
     const to = media.getBoundingClientRect();
@@ -370,7 +422,7 @@ export function initProjectsGallery() {
     const chrome = caseStudy.querySelector(".project-case__chrome");
     const media = caseStudy.querySelector(".project-case__media");
     const copyBits = caseStudy.querySelectorAll(".project-case__copy > *");
-    const sourceCard = document.querySelector(".project-pass.is-current");
+    const sourceCard = caseTrigger?.closest(".remaining-project") || document.querySelector(".project-pass.is-current");
     const sourceRect = open && sourceCard ? sourceCard.getBoundingClientRect() : null;
     caseOpen = open;
 
@@ -421,7 +473,9 @@ export function initProjectsGallery() {
     const finishClose = () => {
       caseStudy.hidden = true;
       if (gsap) gsap.set([caseStudy, chrome, media, copyBits], { clearProps: "all" });
-      if (moreButton) moreButton.focus();
+      if (caseTrigger) caseTrigger.focus({ preventScroll: true });
+      else if (moreButton) moreButton.focus();
+      caseTrigger = null;
     };
 
     if (!gsap || reduceMotion) {
@@ -642,7 +696,7 @@ export function initProjectsGallery() {
   }
 
   function setupTrigger() {
-    if (reduceMotion || !ScrollTrigger) {
+    if (reduceMotion || !ScrollTrigger || !cards.length) {
       applyProgress(0);
       return;
     }
@@ -676,9 +730,19 @@ export function initProjectsGallery() {
     moreButton.addEventListener("click", () => {
       const card = cards.find((item) => item.dataset.project === currentId);
       if (card) fillDetail(card);
+      caseTrigger = moreButton;
       setCaseOpen(true);
     });
   }
+
+  remainingCards.forEach((card) => {
+    const openButton = card.querySelector("[data-open-project]");
+    openButton?.addEventListener("click", () => {
+      fillDetail(card);
+      caseTrigger = openButton;
+      setCaseOpen(true);
+    });
+  });
 
   if (caseClose) caseClose.addEventListener("click", () => setCaseOpen(false));
 

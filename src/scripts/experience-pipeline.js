@@ -346,7 +346,7 @@ export function initExperiencePipeline() {
       ".experience-session__status",
       ".experience-session__history",
       ".experience-session__history-item",
-      ".experience-term__line",
+      ".experience-facts li",
     ].forEach((sel) => {
       section.querySelectorAll(sel).forEach((el) => {
         el.style.opacity = "1";
@@ -425,7 +425,7 @@ export function initExperiencePipeline() {
 
     docs.forEach((doc, index) => {
       const scan = doc.querySelector(".experience-doc__scan");
-      const lines = doc.querySelectorAll(".experience-term__line");
+      const lines = doc.querySelectorAll(".experience-facts li");
       const startAt = 0.28 + index * 0.16;
 
       tl.fromTo(
@@ -470,7 +470,7 @@ export function initExperiencePipeline() {
 
   if (gsap && !reduceMotion) {
     gsap.set(docs, { opacity: 0, y: 24 });
-    gsap.set(section.querySelectorAll(".experience-term__line"), { opacity: 0, x: -8 });
+    gsap.set(section.querySelectorAll(".experience-facts li"), { opacity: 0, x: -8 });
     gsap.set(
       section.querySelectorAll(
         ".experience-session__kicker, .experience-session__title, .experience-session__status, .experience-session__history, .experience-session__history-item"

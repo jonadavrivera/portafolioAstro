@@ -117,6 +117,8 @@ async function goToSection(hash) {
   scrollMacTo(hash);
 }
 
+export { goToSection };
+
 export function initNavigation() {
   const gsap = window.gsap;
   const nav = document.querySelector('nav[aria-label="Main navigation"]');

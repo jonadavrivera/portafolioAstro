@@ -3,6 +3,12 @@ export interface ProjectLink {
   href: string;
 }
 
+export type CaseStudyBlock =
+  | { id: string; type: "heading"; text: string }
+  | { id: string; type: "paragraph"; text: string }
+  | { id: string; type: "image"; src: string; alt: string; caption?: string }
+  | { id: string; type: "code"; language: string; code: string };
+
 export interface Project {
   id: string;
   route: string;
@@ -15,6 +21,8 @@ export interface Project {
   shortTitle: string;
   learn: string;
   desc: string;
+  /** Descripción con formato HTML. `desc` conserva su versión en texto plano. */
+  descHtml?: string;
   stack: string[];
   links: ProjectLink[];
   image: string;
@@ -23,6 +31,9 @@ export interface Project {
   text: string;
   learnShort: string;
   current?: boolean;
+  /** Los proyectos sin este campo se muestran como destacados. */
+  featured?: boolean;
+  caseStudy?: CaseStudyBlock[];
 }
 
 export const projects: Project[] = [

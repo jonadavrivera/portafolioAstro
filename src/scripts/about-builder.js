@@ -12,6 +12,7 @@
 import { syncExperienceChrome } from "./experience-pipeline.js";
 import { syncProjectsChrome } from "./projects-gallery.js";
 import { syncClosingChrome } from "./closing-pipeline.js";
+import { goToSection } from "./navigation.js";
 
 export function initAboutBuilder() {
   const gsap = window.gsap;
@@ -67,32 +68,15 @@ export function initAboutBuilder() {
     });
   }
 
-  function scrollMacTo(selector) {
-    const target = document.querySelector(selector);
-    if (!target || !macBody.contains(target)) return;
-
-    const bodyRect = macBody.getBoundingClientRect();
-    const targetRect = target.getBoundingClientRect();
-    const nextTop = macBody.scrollTop + (targetRect.top - bodyRect.top) - 24;
-
-    if (ScrollToPlugin) {
-      gsap.to(macBody, {
-        duration: 0.7,
-        ease: "power2.out",
-        scrollTo: { y: Math.max(0, nextTop), autoKill: true },
-      });
-    } else {
-      macBody.scrollTo({ top: Math.max(0, nextTop), behavior: "smooth" });
-    }
-  }
-
   let toastTimer = null;
   stage.querySelectorAll(".nav-link-item").forEach((link) => {
     link.addEventListener("click", (e) => {
-      e.preventDefault();
       const href = link.getAttribute("href");
       const label = link.getAttribute("data-target-label");
-      if (href && href.startsWith("#")) scrollMacTo(href);
+      if (!href || !href.startsWith("#")) return;
+
+      e.preventDefault();
+      goToSection(href);
 
       if (!navToast) return;
       navToast.textContent = "→ " + (label || href);
@@ -306,10 +290,49 @@ export function initAboutBuilder() {
     return true;
   }
 
+  function scrollProjectCase(target, deltaY) {
+    const dialog = target?.closest?.("#project-case");
+    if (!dialog || dialog.hidden) return false;
+
+    let node = target instanceof Element ? target : target?.parentElement;
+    while (node && dialog.contains(node)) {
+      const overflow = getComputedStyle(node).overflowY;
+      if (
+        (overflow === "auto" || overflow === "scroll") &&
+        node.scrollHeight > node.clientHeight + 1
+      ) {
+        const canScroll =
+          (deltaY > 0 && node.scrollTop + node.clientHeight < node.scrollHeight - 1) ||
+          (deltaY < 0 && node.scrollTop > 0);
+        if (canScroll) {
+          node.scrollTop += deltaY;
+          break;
+        }
+      }
+      node = node.parentElement;
+    }
+    return true;
+  }
+
   function onWheel(event) {
     if (event.ctrlKey) return;
     if (!isInteractive()) return;
     if (!macWindow.contains(event.target) && event.target !== macWindow) return;
+
+    const dialog = event.target?.closest?.("#project-case");
+    if (dialog && !dialog.hidden) {
+      const multiplier =
+        event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? dialog.clientHeight : 1;
+      const code = event.target.closest(".project-case__code pre");
+      if (code && Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+        code.scrollLeft += event.deltaX * multiplier;
+      } else {
+        scrollProjectCase(event.target, event.deltaY * multiplier);
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
 
     event.preventDefault();
     event.stopPropagation();
@@ -357,6 +380,7 @@ export function initAboutBuilder() {
       const delta = touchY - y;
       touchY = y;
       e.preventDefault();
+      if (scrollProjectCase(e.target, delta)) return;
       routeDelta(delta);
     },
     { passive: false, capture: true }
