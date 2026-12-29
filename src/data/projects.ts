@@ -3,6 +3,13 @@ export interface ProjectLink {
   href: string;
 }
 
+export interface ProjectGalleryImage {
+  src: string;
+  alt: string;
+  /** Descripción formal del contenido de la imagen, de lo realizado y de cómo se hizo. */
+  caption?: string;
+}
+
 export type CaseStudyBlock =
   | { id: string; type: "heading"; text: string }
   | { id: string; type: "paragraph"; text: string }
@@ -27,6 +34,10 @@ export interface Project {
   links: ProjectLink[];
   image: string;
   imageAlt: string;
+  /** Descripción formal de la imagen principal. */
+  imageCaption?: string;
+  /** Imágenes adicionales a la principal. Se ven al abrir el proyecto. */
+  gallery?: ProjectGalleryImage[];
   meta: string;
   text: string;
   learnShort: string;
@@ -66,6 +77,14 @@ export const projects: Project[] = [
     text: "Eventos, ponencias y contenido institucional en iOS y Android.",
     learnShort: "App viva: operación real en iOS y Android.",
     current: true,
+    gallery: [
+      {
+        src: "/images/proyectos/screenshot-2026-12-27-at-4-44-30-p-m.png",
+        alt: "Vista previa de la Convención de Aseguradores AMIS",
+        caption: "Imagen informativa",
+      },
+    ],
+    imageCaption: "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since 1966, when designers at Letraset and James Mosley, the librarian at St Bride Printing Library in London, took a 1914 Cicero translation and scrambled it to make dummy text for Letraset's Body Type sheets. It has survived not only many decades, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised thanks to these sheets and more recently with desktop publishing software like Aldus PageMaker and Microsoft Word including versions of Lorem Ipsum.",
   },
   {
     id: "residuoscop",

@@ -314,6 +314,75 @@ export function initProjectsGallery() {
     return String(value).padStart(2, "0");
   }
 
+  function readGallery(card) {
+    try {
+      const parsed = JSON.parse(card.dataset.galleryJson || "[]");
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter((item) => item && typeof item.src === "string" && item.src);
+    } catch {
+      return [];
+    }
+  }
+
+  function renderCaseGallery(card) {
+    const media = caseStudy?.querySelector(".project-case__media");
+    if (!media || !ui.caseImage) return;
+
+    const gallery = readGallery(card);
+    const mainSrc = card.dataset.image || "";
+    const mainCaption = (card.dataset.caption || "").trim();
+    if (mainSrc) ui.caseImage.src = mainSrc;
+    else ui.caseImage.removeAttribute("src");
+    ui.caseImage.hidden = !mainSrc;
+    ui.caseImage.alt = card.dataset.alt || "";
+
+    const mainShot = ui.caseImage.closest(".project-case__shot");
+    if (mainShot) {
+      mainShot.hidden = !mainSrc;
+      setShotCaption(mainShot, mainSrc ? mainCaption : "");
+    }
+
+    media.querySelectorAll(".project-case__shot").forEach((shot) => {
+      if (!shot.contains(ui.caseImage)) shot.remove();
+    });
+    gallery.forEach((item) => {
+      const shot = document.createElement("figure");
+      shot.className = "project-case__shot";
+      const image = document.createElement("img");
+      image.src = item.src;
+      image.alt = item.alt || card.dataset.alt || "";
+      image.loading = "lazy";
+      image.decoding = "async";
+      shot.append(image);
+      setShotCaption(shot, item.caption || "");
+      media.append(shot);
+    });
+
+    const stacked =
+      gallery.length > 0 ||
+      Boolean(mainCaption) ||
+      gallery.some((item) => (item.caption || "").trim());
+    media.classList.toggle("has-gallery", stacked);
+    caseStudy.classList.toggle("has-gallery", gallery.length > 0);
+    media.hidden = !mainSrc && gallery.length === 0;
+    media.scrollTop = 0;
+  }
+
+  function setShotCaption(shot, text) {
+    const value = String(text || "").trim();
+    let caption = shot.querySelector("figcaption");
+    if (!value) {
+      caption?.remove();
+      return;
+    }
+    if (!caption) {
+      caption = document.createElement("figcaption");
+      caption.className = "font-fira";
+      shot.append(caption);
+    }
+    caption.textContent = value;
+  }
+
   function fillDetail(card) {
     const id = card.dataset.project;
     const stack = card.dataset.stackJson
@@ -343,12 +412,7 @@ export function initProjectsGallery() {
     if (ui.caseTitle) ui.caseTitle.textContent = card.dataset.title || "";
     if (ui.caseLearn) ui.caseLearn.textContent = card.dataset.learn || "";
     if (ui.caseDesc) ui.caseDesc.textContent = card.dataset.desc || "";
-    if (ui.caseImage) {
-      if (card.dataset.image) ui.caseImage.src = card.dataset.image;
-      else ui.caseImage.removeAttribute("src");
-      ui.caseImage.hidden = !card.dataset.image;
-      ui.caseImage.alt = card.dataset.alt || "";
-    }
+    renderCaseGallery(card);
     if (ui.caseStack) {
       ui.caseStack.replaceChildren(
         ...stack.map((item) => {
@@ -396,11 +460,13 @@ export function initProjectsGallery() {
       if (windowEl) windowEl.scrollTop = 0;
       const copy = caseStudy.querySelector(".project-case__copy");
       if (copy) copy.scrollTop = 0;
+      const gallery = caseStudy.querySelector(".project-case__media");
+      if (gallery) gallery.scrollTop = 0;
     }
   }
 
   function readCaseFlip(media) {
-    const source = caseTrigger?.closest(".remaining-project") || document.querySelector(".project-pass.is-current");
+    const source = caseTrigger?.closest(".remaining-project") || document.querySelector(".project-pass.is-current .project-pass__select") || document.querySelector(".project-pass.is-current");
     if (!source || !media) return null;
     const from = source.getBoundingClientRect();
     const to = media.getBoundingClientRect();
@@ -422,7 +488,7 @@ export function initProjectsGallery() {
     const chrome = caseStudy.querySelector(".project-case__chrome");
     const media = caseStudy.querySelector(".project-case__media");
     const copyBits = caseStudy.querySelectorAll(".project-case__copy > *");
-    const sourceCard = caseTrigger?.closest(".remaining-project") || document.querySelector(".project-pass.is-current");
+    const sourceCard = caseTrigger?.closest(".remaining-project") || document.querySelector(".project-pass.is-current .project-pass__select") || document.querySelector(".project-pass.is-current");
     const sourceRect = open && sourceCard ? sourceCard.getBoundingClientRect() : null;
     caseOpen = open;
 
@@ -434,6 +500,7 @@ export function initProjectsGallery() {
       caseStudy.hidden = false;
       if (caseClose) caseClose.focus();
       if (!gsap || reduceMotion) return;
+      gsap.ticker.wake();
 
       const to = media ? media.getBoundingClientRect() : null;
       const flip =
@@ -720,7 +787,13 @@ export function initProjectsGallery() {
   cards.forEach((card) => {
     const button = card.querySelector(".project-pass__select");
     if (!button) return;
-    button.addEventListener("click", () => scrollToProject(card.dataset.project));
+    button.addEventListener("click", () => {
+      fillDetail(card);
+      currentId = card.dataset.project || currentId;
+      paintActive(currentId);
+      caseTrigger = button;
+      setCaseOpen(true);
+    });
   });
   filters.forEach((button) => {
     button.addEventListener("click", () => applyFilter(button.dataset.filter));

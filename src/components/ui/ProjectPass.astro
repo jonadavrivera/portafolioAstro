@@ -13,7 +13,12 @@ const { project } = Astro.props;
   class:list={["project-pass", { "is-current": project.current }]}
   {...projectAttributes(project)}
 >
-  <button type="button" class="project-pass__select" aria-pressed={project.current ? "true" : "false"}>
+  <button
+    type="button"
+    class="project-pass__select"
+    aria-pressed={project.current ? "true" : "false"}
+    aria-label={`Abrir información de ${project.shortTitle}`}
+  >
     <span class="project-pass__chrome">
       <span class="experience-doc__dots" aria-hidden="true"></span>
       <span class="project-pass__route font-fira">{project.route}</span>

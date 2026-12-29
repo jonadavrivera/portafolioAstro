@@ -9,6 +9,11 @@ const ordered = [
 const current = ordered[0];
 const featuredCount = projects.filter((project) => project.featured !== false).length;
 const total = String(featuredCount || ordered.length).padStart(2, "0");
+const currentGallery = (current.gallery ?? []).filter((item) => item.src);
+const currentStacked =
+  currentGallery.length > 0 ||
+  Boolean(current.imageCaption) ||
+  currentGallery.some((item) => item.caption);
 ---
 {current && (
 <>
@@ -52,9 +57,23 @@ const total = String(featuredCount || ordered.length).padStart(2, "0");
         </div>
       </div>
 
-      <figure class="project-case__media">
-        <img id="project-case-image" src={current.image || undefined} alt={current.imageAlt} hidden={!current.image} />
-      </figure>
+      <div
+        class:list={["project-case__media", { "has-gallery": currentStacked }]}
+        id="project-case-gallery"
+      >
+        <figure class="project-case__shot">
+          <img id="project-case-image" src={current.image || undefined} alt={current.imageAlt} hidden={!current.image} />
+          {current.imageCaption && <figcaption class="font-fira">{current.imageCaption}</figcaption>}
+        </figure>
+        {
+          currentGallery.map((item) => (
+            <figure class="project-case__shot">
+              <img src={item.src} alt={item.alt || current.imageAlt} loading="lazy" decoding="async" />
+              {item.caption && <figcaption class="font-fira">{item.caption}</figcaption>}
+            </figure>
+          ))
+        }
+      </div>
     </div>
 
     <section id="project-case-rich" class="project-case__rich font-fira" aria-label="Descripción del proyecto" hidden={current.descHtml === undefined}>

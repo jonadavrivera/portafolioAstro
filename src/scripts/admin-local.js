@@ -471,6 +471,8 @@ function addProject(featured) {
     links: [],
     image: "",
     imageAlt: "",
+    imageCaption: "",
+    gallery: [],
     meta: "",
     text: "",
     learnShort: "",
@@ -680,6 +682,153 @@ function renderPreview(project) {
   return article;
 }
 
+async function uploadProjectImages(files) {
+  const urls = [];
+  for (const file of files) {
+    if (file.size > 10 * 1024 * 1024) {
+      throw new Error("La imagen debe pesar como máximo 10 MB.");
+    }
+    uploading++;
+    window.__portfolioAdminWriting = Date.now();
+    updateStatus();
+    try {
+      const base64 = await readAsBase64(file);
+      const result = await request("upload-image", {
+        folder: "proyectos",
+        filename: file.name,
+        base64,
+      });
+      urls.push(result.url);
+    } finally {
+      uploading--;
+      window.__portfolioAdminWriting = Date.now();
+      updateStatus();
+    }
+  }
+  return urls;
+}
+
+function renderGallery(project) {
+  const gallery = Array.isArray(project.gallery) ? project.gallery : [];
+  const ensureGallery = () => {
+    if (!Array.isArray(project.gallery)) project.gallery = [];
+    return project.gallery;
+  };
+  const container = el("section", { class: "editor-section" });
+  container.append(
+    el(
+      "div",
+      { class: "section-heading" },
+      el(
+        "div",
+        {},
+        el("h2", {}, "Galería"),
+        el(
+          "p",
+          { class: "hint" },
+          "Además de la imagen principal. Cada imagen puede llevar una descripción formal del contenido, de lo realizado y de cómo se hizo.",
+        ),
+      ),
+    ),
+  );
+
+  const multiId = `admin-field-${++fieldId}`;
+  const multiInput = el("input", {
+    id: multiId,
+    type: "file",
+    accept: ".png,.jpg,.jpeg,.webp,.gif,.avif,.svg",
+    multiple: true,
+  });
+  multiInput.addEventListener("change", async () => {
+    const files = [...(multiInput.files || [])];
+    if (!files.length) return;
+    try {
+      const urls = await uploadProjectImages(files);
+      const list = ensureGallery();
+      for (const src of urls) list.push({ src, alt: project.imageAlt || project.title || "", caption: "" });
+      changed();
+      renderEditor(true);
+      setStatus("Imágenes de la galería subidas. Guarda los cambios para publicarlas.");
+    } catch (error) {
+      setStatus(error.message, true);
+      multiInput.value = "";
+    }
+  });
+  container.append(
+    el(
+      "div",
+      { class: "field" },
+      el("label", { for: multiId }, "Subir varias imágenes"),
+      multiInput,
+    ),
+  );
+
+  if (!gallery.length) {
+    container.append(el("p", { class: "empty-blocks" }, "Esta galería todavía no tiene imágenes."));
+  }
+
+  gallery.forEach((item, index) => {
+    container.append(
+      el(
+        "div",
+        { class: "block gallery-item" },
+        el(
+          "div",
+          { class: "block-header" },
+          el("strong", {}, `Imagen ${index + 1}`),
+          el(
+            "div",
+            { class: "actions" },
+            button("↑", () => move(gallery, item, -1), "secondary", {
+              disabled: index === 0,
+              "aria-label": `Subir imagen ${index + 1}`,
+            }),
+            button("↓", () => move(gallery, item, 1), "secondary", {
+              disabled: index === gallery.length - 1,
+              "aria-label": `Bajar imagen ${index + 1}`,
+            }),
+            button(
+              "Eliminar",
+              () => {
+                gallery.splice(index, 1);
+                changed();
+                renderEditor(true);
+              },
+              "danger",
+              { "aria-label": `Eliminar imagen ${index + 1}` },
+            ),
+          ),
+        ),
+        grid(
+          imageField(item, "src", "Ruta de la imagen", "proyectos"),
+          field(item, "alt", "Texto alternativo"),
+          field(item, "caption", "Descripción", {
+            type: "textarea",
+            wide: true,
+            rows: 4,
+            placeholder: "Describa el contenido de la imagen, lo realizado y el procedimiento aplicado.",
+            hint: "Texto formal que se muestra debajo de la imagen al abrir el proyecto.",
+          }),
+        ),
+      ),
+    );
+  });
+
+  container.append(
+    el(
+      "div",
+      { class: "actions add-blocks" },
+      button("+ Agregar imagen", () => {
+        ensureGallery().push({ src: "", alt: project.imageAlt || "", caption: "" });
+        changed();
+        renderEditor(true);
+      }),
+    ),
+  );
+
+  return container;
+}
+
 function renderBlocks(project) {
   const blocks = project.caseStudy || [];
   const add = (type) => {
@@ -863,8 +1012,16 @@ function renderProject(p) {
       grid(
         imageField(p, "image", "Ruta de la imagen", "proyectos"),
         field(p, "imageAlt", "Texto alternativo", { wide: true }),
+        field(p, "imageCaption", "Descripción", {
+          type: "textarea",
+          wide: true,
+          rows: 4,
+          placeholder: "Describa el contenido de la imagen, lo realizado y el procedimiento aplicado.",
+          hint: "Texto formal que se muestra debajo de la imagen principal al abrir el proyecto.",
+        }),
       ),
     ),
+    renderGallery(p),
     section("Tecnologías", renderStack(p)),
     section("Enlaces", renderLinks(p)),
     el(
@@ -1043,7 +1200,17 @@ async function save() {
   setStatus("Guardando...");
   window.__portfolioAdminWriting = Date.now();
   try {
-    const result = await request("save-all", { ...state, revision });
+    const payload = {
+      ...state,
+      projects: state.projects.map((project) => ({
+        ...project,
+        gallery: Array.isArray(project.gallery)
+          ? project.gallery.filter((item) => item?.src)
+          : project.gallery,
+      })),
+      revision,
+    };
+    const result = await request("save-all", payload);
     const indices = Object.fromEntries(
       Object.keys(selected).map((key) => [key, state[key].indexOf(selected[key])]),
     );

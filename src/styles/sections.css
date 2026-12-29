@@ -1526,13 +1526,6 @@
   outline-offset: -4px;
 }
 
-.projects-ascent__hint {
-  margin: 0.85rem 0 0;
-  font-size: 0.56rem;
-  letter-spacing: 0.1em;
-  color: rgb(113 113 122);
-}
-
 .project-detail {
   grid-area: copy;
   align-self: start;
@@ -1700,12 +1693,16 @@
   height: 100%;
   min-height: 0;
   overflow: hidden;
+  container-type: size;
 }
 
 .project-pass {
   position: absolute;
   left: 50%;
   top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   height: 100%;
   transform: translate(-50%, -50%);
@@ -1720,8 +1717,10 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  width: 100%;
-  height: 100%;
+  width: max-content;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
   padding: 0;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -1770,13 +1769,14 @@
 
 .project-pass__select img {
   display: block;
-  flex: 1 1 auto;
-  width: 100%;
-  min-height: 0;
-  height: 100%;
+  flex: none;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100cqh - 1.85rem);
   object-fit: contain;
   object-position: center;
-  background: #05060a;
+  background: transparent;
   filter: grayscale(0.28) contrast(1.05);
 }
 
@@ -1852,6 +1852,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
+  container-type: normal;
 }
 
 .projects-ascent.is-reduced .project-pass {
@@ -1864,12 +1865,17 @@
 }
 
 .projects-ascent.is-reduced .project-pass__select {
+  width: max-content;
+  max-width: 100%;
   height: auto;
 }
 
 .projects-ascent.is-reduced .project-pass__select img {
   flex: none;
-  height: min(22rem, 70vw);
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(22rem, 70vw);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1879,7 +1885,6 @@
 }
 
 #mac-body.mac-bw-theme #mac-portfolio-content .projects-ascent__kicker,
-#mac-body.mac-bw-theme #mac-portfolio-content .projects-ascent__hint,
 #mac-body.mac-bw-theme #mac-portfolio-content .project-pass__route,
 #mac-body.mac-bw-theme #mac-portfolio-content .project-tech__kicker,
 #mac-body.mac-bw-theme #mac-portfolio-content .project-tech__meta,
@@ -1998,9 +2003,62 @@
   object-position: center;
 }
 
+.project-case__shot {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.project-case__shot[hidden] {
+  display: none;
+}
+
+.project-case__shot figcaption {
+  margin: 0;
+  color: rgb(212 212 216);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.project-case__media.has-gallery {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0.7rem;
+  padding: 0.7rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+}
+
+.project-case__media.has-gallery .project-case__shot {
+  height: auto;
+  flex: 0 0 auto;
+  gap: 0.55rem;
+  justify-content: flex-start;
+}
+
+.project-case__media.has-gallery img {
+  width: 100%;
+  height: auto;
+  flex: 0 0 auto;
+  border-radius: 0.7rem;
+  background: #05060a;
+}
+
 .project-case__copy {
   min-width: 0;
   overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
   padding: 0.2rem 0.2rem 0.4rem 0;
 }
 
@@ -3084,19 +3142,56 @@
 }
 
 @media (max-width: 899px) {
+  .project-case__window {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .project-case__chrome {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+
+  .project-case__body,
   .project-case.has-story .project-case__body {
+    flex: 0 0 auto;
     height: auto;
+    grid-template-columns: 1fr;
     grid-template-rows: auto auto;
   }
 
+  .project-case__copy,
   .project-case.has-story .project-case__copy {
     overflow: visible;
   }
 
+  .project-case__media,
+  .project-case__media.has-gallery,
   .project-case.has-story .project-case__media {
     height: auto;
-    aspect-ratio: 16 / 10;
-    min-height: 12rem;
+    min-height: 0;
+    aspect-ratio: auto;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0.7rem;
+    padding: 0.7rem;
+    overflow: visible;
+  }
+
+  .project-case__shot,
+  .project-case__media.has-gallery .project-case__shot {
+    height: auto;
+    gap: 0.5rem;
+  }
+
+  .project-case__media img,
+  .project-case__media.has-gallery img {
+    width: 100%;
+    height: auto;
+    flex: 0 0 auto;
   }
 }
 

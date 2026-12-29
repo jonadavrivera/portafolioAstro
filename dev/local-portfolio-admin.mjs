@@ -162,6 +162,22 @@ function validate(data) {
       fail(`${label}: el filtro debe ser Móvil, Web o Plataforma.`);
     }
     imageUrl(project.image, `${label} · imagen`);
+    if (project.imageCaption !== undefined) {
+      string(project.imageCaption, `${label} · descripción de la imagen principal`);
+    }
+    if (project.gallery !== undefined) {
+      array(project.gallery, `${label} · galería`).forEach((item, index) => {
+        const galleryLabel = `${label} · galería ${index + 1}`;
+        object(item, galleryLabel);
+        string(item.src, `${galleryLabel} · imagen`, true);
+        imageUrl(item.src, `${galleryLabel} · imagen`);
+        string(item.alt ?? "", `${galleryLabel} · texto alternativo`);
+        if (item.alt === undefined) item.alt = "";
+        if (item.caption !== undefined) {
+          string(item.caption, `${galleryLabel} · descripción`);
+        }
+      });
+    }
     if (project.descHtml !== undefined) {
       string(project.descHtml, `${label} · descripción enriquecida`);
       if (/<img\b[^>]*\bsrc\s*=\s*["']?\s*(?:data:|blob:)/i.test(project.descHtml)) {
