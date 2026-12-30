@@ -1,4 +1,15 @@
 // @ts-nocheck
+import {
+  DEFAULT_PROJECT_THEME,
+  PROJECT_TEMPLATES,
+  PROJECT_THEME_PRESETS,
+  SITE_URL,
+  getContrastingHex,
+  getProjectHref,
+  getProjectTemplate,
+  resolveProjectTheme,
+} from "../utils/project-routing.ts";
+
 let richEditor = null;
 let pendingRichEditor = null;
 let richEditorModule = null;
@@ -19,12 +30,12 @@ function richDescriptionField(project) {
   const wrapper = el(
     "div",
     { class: "field wide rich-description-field" },
-    el("label", { for: id }, "Descripción"),
+    el("label", { for: id }, "Descripción detallada (editor enriquecido)"),
     textarea,
     el(
       "small",
       { class: "hint" },
-      "Puedes insertar imágenes con el botón de imagen, arrastrarlas al editor o pegarlas. Se guardan en public/images/proyectos.",
+      "Puedes dar formato, agregar enlaces o insertar imágenes directamente. Se guardan en public/images/proyectos.",
     ),
   );
   pendingRichEditor = { textarea, project };
@@ -64,7 +75,7 @@ async function mountRichEditor() {
   }
 }
 
-const STORAGE_KEY = "portfolio-local-admin-v1";
+const STORAGE_KEY = "portfolio-local-admin-v2";
 const sidebar = document.getElementById("sidebarList");
 const editor = document.getElementById("editor");
 const statusEl = document.getElementById("status");
@@ -78,6 +89,7 @@ let baseline = "";
 let revision = "";
 let token = "";
 let tab = "projects";
+let projectSubtab = "general";
 const selected = { projects: null, techGroups: null, certificates: null };
 let saving = false;
 let uploading = 0;
@@ -86,11 +98,23 @@ let preview = false;
 let statusMessage = "";
 let statusError = false;
 const newProjects = new WeakMap();
+
 const labels = {
   projects: "Proyectos",
   techGroups: "Tecnologías",
   certificates: "Certificados",
 };
+
+const templateBadges = Object.fromEntries(PROJECT_TEMPLATES.map((t) => [t.id, t.badge]));
+
+const PROJECT_SUBTABS = [
+  ["general", "General"],
+  ["design", "Plantilla y colores"],
+  ["journey", "Resumen y trayectoria"],
+  ["tech", "Tecnologías"],
+  ["media", "Galería e historia"],
+  ["seo", "SEO y ruta"],
+];
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -148,7 +172,7 @@ function persistSession() {
     for (const key of Object.keys(selected)) {
       indices[key] = Math.max(0, state[key].indexOf(selected[key]));
     }
-    const session = { tab, indices };
+    const session = { tab, projectSubtab, indices };
     if (isDirty()) {
       session.draft = state;
       session.revision = revision;
@@ -167,6 +191,14 @@ function changed() {
   renderSidebar();
   const heading = editor.querySelector(".editor-header h1");
   if (heading && selected[tab]) heading.textContent = itemTitle(selected[tab]);
+  if (tab === "projects" && selected.projects) {
+    const routeBtn = editor.querySelector("[data-project-route-link]");
+    if (routeBtn) {
+      const href = getProjectHref(selected.projects);
+      routeBtn.href = href;
+      routeBtn.textContent = `Ver ${href} ↗`;
+    }
+  }
 }
 
 function field(obj, key, label, options = {}) {
@@ -391,6 +423,27 @@ function itemTitle(item) {
   return item?.title || item?.name || item?.id || "Sin título";
 }
 
+function ensureTheme(project) {
+  if (!project.theme || typeof project.theme !== "object") {
+    project.theme = { ...DEFAULT_PROJECT_THEME };
+  }
+  return project.theme;
+}
+
+function ensureSummary(project) {
+  if (!project.summary || typeof project.summary !== "object") {
+    project.summary = { challenge: "", solution: "", impact: "" };
+  }
+  return project.summary;
+}
+
+function ensureSeo(project) {
+  if (!project.seo || typeof project.seo !== "object") {
+    project.seo = { title: "", description: "", keywords: [] };
+  }
+  return project.seo;
+}
+
 function renderSidebar() {
   sidebar.replaceChildren();
   addActions.replaceChildren();
@@ -406,6 +459,34 @@ function renderSidebar() {
     if (!items.length) sidebar.append(el("p", { class: "hint empty-list" }, "Todavía no hay elementos."));
     for (const item of items) {
       const active = selected[tab] === item;
+      const children =
+        tab === "projects"
+          ? [
+              el(
+                "span",
+                { class: "sidebar-item-row" },
+                el(
+                  "span",
+                  { class: "sidebar-item-title" },
+                  el("span", {
+                    class: "sidebar-dot",
+                    style: `background:${resolveProjectTheme(item).accent}`,
+                  }),
+                  el("span", {}, itemTitle(item)),
+                ),
+                el("span", { class: "sidebar-pill" }, templateBadges[getProjectTemplate(item)] || "Editorial"),
+              ),
+              el("small", {}, getProjectHref(item)),
+            ]
+          : [
+              el("span", {}, itemTitle(item)),
+              tab === "techGroups"
+                ? el("small", {}, `${item.items.length}`)
+                : tab === "certificates"
+                  ? el("small", {}, item.issuer || "")
+                  : null,
+            ];
+
       sidebar.append(
         el(
           "button",
@@ -419,12 +500,7 @@ function renderSidebar() {
               render();
             },
           },
-          el("span", {}, itemTitle(item)),
-          tab === "techGroups"
-            ? el("small", {}, `${item.items.length}`)
-            : tab === "certificates"
-              ? el("small", {}, item.issuer || "")
-              : null,
+          ...children,
         ),
       );
     }
@@ -455,6 +531,7 @@ function addProject(featured) {
   let n = 2;
   while (state.projects.some((p) => p.route === route)) route = `/${id}-${n++}`;
   const index = String(state.projects.length + 1).padStart(2, "0");
+  const preset = PROJECT_THEME_PRESETS[state.projects.length % PROJECT_THEME_PRESETS.length];
   const project = {
     id,
     route,
@@ -477,14 +554,34 @@ function addProject(featured) {
     text: "",
     learnShort: "",
     featured,
+    template: "editorial",
+    theme: { ...preset.theme },
+    tagline: "",
+    role: "",
+    client: "",
+    summary: { challenge: "", solution: "", impact: "" },
+    metrics: [],
+    journey: [
+      {
+        id: crypto.randomUUID(),
+        phase: "01 · Descubrimiento",
+        title: "Planeación y alcance del proyecto",
+        period: "",
+        description: "",
+        deliverables: [],
+      },
+    ],
+    techDetails: [],
+    seo: { title: "", description: "", keywords: [] },
     caseStudy: [],
   };
   state.projects.push(project);
   newProjects.set(project, { id: true, route: true, shortTitle: true });
   selected.projects = project;
+  projectSubtab = "general";
   changed();
   render();
-  const title = editor.querySelector('[data-project-title] input');
+  const title = editor.querySelector("[data-project-title] input");
   title?.focus();
   title?.select();
 }
@@ -521,6 +618,7 @@ function editorHeader(item) {
       : () => true;
   const group = list.filter(sameGroup);
   const index = group.indexOf(item);
+  const projectHref = tab === "projects" ? getProjectHref(item) : "";
 
   return el(
     "div",
@@ -529,6 +627,20 @@ function editorHeader(item) {
     el(
       "div",
       { class: "actions" },
+      tab === "projects"
+        ? el(
+            "a",
+            {
+              href: projectHref,
+              target: "_blank",
+              rel: "noopener",
+              class: "route-link-btn",
+              "data-project-route-link": "true",
+              title: "Abre la landing page del proyecto (guarda primero para ver cambios nuevos)",
+            },
+            `Ver ${projectHref} ↗`,
+          )
+        : null,
       button("↑ Subir", () => move(list, item, -1, sameGroup), "secondary", {
         disabled: index <= 0,
         "aria-label": "Mover elemento hacia arriba",
@@ -561,6 +673,402 @@ function grid(...children) {
   return el("div", { class: "grid" }, ...children);
 }
 
+function renderTemplateWireframe(id) {
+  if (id === "showcase") {
+    return el(
+      "div",
+      { class: "template-wireframe template-wireframe--showcase", "aria-hidden": "true" },
+      el("div", { class: "wf-line", style: "width:48%" }),
+      el("div", { class: "wf-box", style: "width:76%" }),
+    );
+  }
+  return el(
+    "div",
+    { class: `template-wireframe template-wireframe--${id}`, "aria-hidden": "true" },
+    el("div", {}, el("div", { class: "wf-line" }), el("div", { class: "wf-line wf-line--sm" })),
+    el("div", { class: "wf-box" }),
+  );
+}
+
+function renderDesignTab(project) {
+  const theme = ensureTheme(project);
+  const activeTemplate = getProjectTemplate(project);
+  const livePreview = el("div", { class: "theme-live-preview" });
+
+  const paintPreview = () => {
+    const t = resolveProjectTheme(project);
+    const onAccent = getContrastingHex(t.accent);
+    const tplMeta = PROJECT_TEMPLATES.find((item) => item.id === getProjectTemplate(project)) || PROJECT_TEMPLATES[0];
+    livePreview.style.backgroundColor = t.bg;
+    livePreview.style.color = t.text;
+    livePreview.style.borderColor = `${t.accent}55`;
+    livePreview.replaceChildren(
+      el(
+        "div",
+        { class: "theme-live-preview__top" },
+        el("span", { style: `color:${t.muted}` }, `jonadavrivera.com${getProjectHref(project)}`),
+        el(
+          "span",
+          {
+            class: "theme-live-preview__pill",
+            style: `background:${t.accent}24;color:${t.accent};border:1px solid ${t.accent}66`,
+          },
+          `Plantilla: ${tplMeta.name}`,
+        ),
+      ),
+      el(
+        "div",
+        {
+          class: "theme-live-preview__card",
+          style: `background:${t.surface};border-color:${t.accent}33`,
+        },
+        el("h3", { class: "theme-live-preview__title", style: `color:${t.text}` }, project.title || "Título del proyecto"),
+        el(
+          "p",
+          { class: "theme-live-preview__desc", style: `color:${t.muted}` },
+          project.tagline || project.desc || "Aquí aparecerá la propuesta de valor y presentación visual de tu proyecto.",
+        ),
+        el(
+          "div",
+          { class: "theme-live-preview__actions" },
+          el(
+            "span",
+            {
+              class: "theme-live-preview__btn",
+              style: `background:${t.accent};color:${onAccent}`,
+            },
+            "Botón principal ↗",
+          ),
+          el(
+            "span",
+            {
+              class: "theme-live-preview__btn",
+              style: `background:${t.accentSecondary}24;color:${t.accentSecondary};border:1px solid ${t.accentSecondary}55`,
+            },
+            "Acento secundario",
+          ),
+        ),
+      ),
+    );
+  };
+
+  const templateCards = el(
+    "div",
+    { class: "template-grid" },
+    PROJECT_TEMPLATES.map((tpl) =>
+      el(
+        "button",
+        {
+          type: "button",
+          class: `template-card${activeTemplate === tpl.id ? " active" : ""}`,
+          "aria-pressed": String(activeTemplate === tpl.id),
+          onclick: () => {
+            project.template = tpl.id;
+            changed();
+            renderEditor(true);
+          },
+        },
+        renderTemplateWireframe(tpl.id),
+        el(
+          "div",
+          { class: "template-card__head" },
+          el("strong", {}, tpl.name),
+          el("span", { class: "template-card__badge" }, tpl.badge),
+        ),
+        el("p", { class: "template-card__desc" }, tpl.description),
+      ),
+    ),
+  );
+
+  const presets = el(
+    "div",
+    { class: "preset-row" },
+    PROJECT_THEME_PRESETS.map((preset) =>
+      el(
+        "button",
+        {
+          type: "button",
+          class: "preset-btn",
+          onclick: () => {
+            project.theme = { ...preset.theme };
+            changed();
+            renderEditor(true);
+          },
+        },
+        el(
+          "span",
+          { class: "preset-swatches", "aria-hidden": "true" },
+          el("span", { style: `background:${preset.theme.bg}` }),
+          el("span", { style: `background:${preset.theme.accent}` }),
+          el("span", { style: `background:${preset.theme.accentSecondary}` }),
+        ),
+        preset.name,
+      ),
+    ),
+  );
+
+  const colorSpec = [
+    ["bg", "Fondo principal"],
+    ["surface", "Superficie / Tarjetas"],
+    ["accent", "Color de marca (Acento)"],
+    ["accentSecondary", "Acento secundario"],
+    ["text", "Texto principal"],
+    ["muted", "Texto secundario"],
+  ];
+
+  const colorFields = el(
+    "div",
+    { class: "color-grid" },
+    colorSpec.map(([key, label]) => {
+      const id = `admin-color-${++fieldId}`;
+      const picker = el("input", { type: "color", value: theme[key] || DEFAULT_PROJECT_THEME[key], "aria-label": label });
+      const hex = el("input", { id, type: "text", value: theme[key] || DEFAULT_PROJECT_THEME[key], placeholder: "#38bdf8" });
+      picker.addEventListener("input", () => {
+        theme[key] = picker.value;
+        hex.value = picker.value;
+        paintPreview();
+        changed();
+      });
+      hex.addEventListener("input", () => {
+        theme[key] = hex.value.trim();
+        if (/^#[0-9a-f]{6}$/i.test(hex.value.trim())) picker.value = hex.value.trim();
+        paintPreview();
+        changed();
+      });
+      return el(
+        "div",
+        { class: "field" },
+        el("label", { for: id }, label),
+        el("div", { class: "color-input-wrap" }, picker, hex),
+      );
+    }),
+  );
+
+  paintPreview();
+
+  return [
+    section(
+      "Plantilla de la landing page",
+      el("p", { class: "hint", style: "margin-bottom:14px" }, "Elige la arquitectura visual con la que se presentará este proyecto en su propia ruta pública."),
+      templateCards,
+    ),
+    section(
+      "Identidad cromática del proyecto",
+      el("p", { class: "hint", style: "margin-bottom:10px" }, "Aplica una paleta rápida o personaliza cada color. La página ajusta automáticamente el contraste de botones y elementos."),
+      presets,
+      colorFields,
+      livePreview,
+    ),
+    section(
+      "Encabezado del caso de estudio",
+      grid(
+        field(project, "tagline", "Subtítulo / Propuesta de valor (Hero)", {
+          type: "textarea",
+          rows: 3,
+          wide: true,
+          optional: true,
+          placeholder: "Una frase contundente que explique el objetivo y valor del proyecto.",
+          after: paintPreview,
+        }),
+        field(project, "role", "Tu rol en el proyecto", {
+          optional: true,
+          placeholder: "Desarrollador Full Stack & Arquitecto Mobile",
+        }),
+        field(project, "client", "Cliente o institución", {
+          optional: true,
+          placeholder: "Nombre de la organización o producto",
+        }),
+      ),
+    ),
+  ];
+}
+
+function renderJourneyTab(project) {
+  const summary = ensureSummary(project);
+  const metrics = Array.isArray(project.metrics) ? project.metrics : [];
+  const ensureMetrics = () => {
+    if (!Array.isArray(project.metrics)) project.metrics = [];
+    return project.metrics;
+  };
+  const journey = Array.isArray(project.journey) ? project.journey : [];
+  const ensureJourney = () => {
+    if (!Array.isArray(project.journey)) project.journey = [];
+    return project.journey;
+  };
+
+  const metricsNode = el("div");
+  if (!metrics.length) {
+    metricsNode.append(el("p", { class: "empty-blocks", style: "margin-bottom:12px" }, "Sin métricas destacadas todavía. Ejemplo: '6+ años', 'iOS & Android', '99.9% uptime'."));
+  }
+  metrics.forEach((metric, index) => {
+    metricsNode.append(
+      el(
+        "div",
+        { class: "nested-item" },
+        grid(
+          field(metric, "value", "Valor destacado", { placeholder: "iOS & Android" }),
+          field(metric, "label", "Etiqueta", { placeholder: "Base unificada" }),
+          field(metric, "detail", "Detalle breve (opcional)", {
+            wide: true,
+            optional: true,
+            placeholder: "Compilación nativa con Flutter",
+          }),
+        ),
+        el(
+          "div",
+          { class: "actions end" },
+          button("↑", () => move(metrics, metric, -1), "secondary", { disabled: index === 0 }),
+          button("↓", () => move(metrics, metric, 1), "secondary", { disabled: index === metrics.length - 1 }),
+          button(
+            "Quitar",
+            () => {
+              metrics.splice(index, 1);
+              changed();
+              renderEditor(true);
+            },
+            "danger",
+          ),
+        ),
+      ),
+    );
+  });
+  metricsNode.append(
+    button("+ Agregar métrica o logro", () => {
+      ensureMetrics().push({ value: "", label: "", detail: "" });
+      changed();
+      renderEditor(true);
+    }),
+  );
+
+  const journeyNode = el("div");
+  if (!journey.length) {
+    journeyNode.append(
+      el("p", { class: "empty-blocks", style: "margin-bottom:12px" }, "Agrega las etapas del camino de trabajo: descubrimiento, arquitectura, desarrollo, despliegue."),
+    );
+  }
+  journey.forEach((step, index) => {
+    const deliverablesText = Array.isArray(step.deliverables) ? step.deliverables.join("\n") : "";
+    const delivId = `admin-deliv-${++fieldId}`;
+    const delivArea = el("textarea", {
+      id: delivId,
+      rows: 3,
+      placeholder: "Un entregable por línea:\nMapa de navegación\nAPI REST en Laravel\nDespliegue en tiendas",
+    });
+    delivArea.value = deliverablesText;
+    delivArea.addEventListener("input", () => {
+      const list = delivArea.value
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean);
+      if (list.length) step.deliverables = list;
+      else delete step.deliverables;
+      changed();
+    });
+
+    journeyNode.append(
+      el(
+        "div",
+        { class: "block" },
+        el(
+          "div",
+          { class: "block-header" },
+          el("strong", {}, `${index + 1}. ${step.phase || step.title || "Etapa del proyecto"}`),
+          el(
+            "div",
+            { class: "actions" },
+            button("↑", () => move(journey, step, -1), "secondary", { disabled: index === 0 }),
+            button("↓", () => move(journey, step, 1), "secondary", { disabled: index === journey.length - 1 }),
+            button(
+              "Eliminar fase",
+              () => {
+                journey.splice(index, 1);
+                changed();
+                renderEditor(true);
+              },
+              "danger",
+            ),
+          ),
+        ),
+        grid(
+          field(step, "phase", "Etapa / Fase", { placeholder: `0${index + 1} · Arquitectura` }),
+          field(step, "period", "Momento o duración (opcional)", { optional: true, placeholder: "Semana 1–3 / Fase inicial" }),
+          field(step, "title", "Título del hito", { wide: true, placeholder: "Cómo se resolvió esta etapa" }),
+          field(step, "description", "Explicación de cómo se realizó", {
+            type: "textarea",
+            rows: 4,
+            wide: true,
+            placeholder: "Explica las decisiones técnicas, retos encontrados y cómo avanzó el trabajo.",
+          }),
+          el(
+            "div",
+            { class: "field wide" },
+            el("label", { for: delivId }, "Entregables de esta fase (uno por línea)"),
+            delivArea,
+          ),
+          imageField(step, "image", "Imagen de apoyo de esta fase (opcional)", "proyectos", { optional: true }),
+          field(step, "imageAlt", "Texto alternativo de la imagen (opcional)", { wide: true, optional: true }),
+        ),
+      ),
+    );
+  });
+
+  journeyNode.append(
+    button(
+      "+ Agregar etapa a la trayectoria",
+      () => {
+        const list = ensureJourney();
+        const nextNum = String(list.length + 1).padStart(2, "0");
+        list.push({
+          id: crypto.randomUUID(),
+          phase: `${nextNum} · Nueva fase`,
+          title: "",
+          period: "",
+          description: "",
+          deliverables: [],
+        });
+        changed();
+        renderEditor(true);
+      },
+      "primary",
+    ),
+  );
+
+  return [
+    section(
+      "Resumen ejecutivo (Reto, Solución e Impacto)",
+      grid(
+        field(summary, "challenge", "01 · El reto", {
+          type: "textarea",
+          rows: 3,
+          wide: true,
+          optional: true,
+          placeholder: "¿Qué problema o necesidad existía al comenzar?",
+        }),
+        field(summary, "solution", "02 · La solución", {
+          type: "textarea",
+          rows: 3,
+          wide: true,
+          optional: true,
+          placeholder: "¿Qué arquitectura, diseño o estrategia aplicaste?",
+        }),
+        field(summary, "impact", "03 · El impacto", {
+          type: "textarea",
+          rows: 3,
+          wide: true,
+          optional: true,
+          placeholder: "¿Qué resultados, estabilidad o valor entregó en producción?",
+        }),
+      ),
+    ),
+    section("Métricas e indicadores destacados", metricsNode),
+    section(
+      "Camino del trabajo (Trayectoria paso a paso)",
+      el("p", { class: "hint", style: "margin-bottom:14px" }, "Se muestra con línea de tiempo animada en GSAP explicando cómo evolucionó el proyecto."),
+      journeyNode,
+    ),
+  ];
+}
+
 function renderStack(project) {
   const container = el("div");
   const draw = () => {
@@ -580,13 +1088,14 @@ function renderStack(project) {
               project.stack = project.stack.filter((item) => item !== name);
             }
             changed();
+            renderEditor(true);
           }),
         ),
       );
     }
     const custom = el("input", {
       type: "text",
-      placeholder: "Ej. React 19",
+      placeholder: "Ej. GSAP, React 19, HTML5",
       "aria-label": "Agregar otra tecnología al proyecto",
     });
     const add = () => {
@@ -594,8 +1103,7 @@ function renderStack(project) {
       if (!value) return;
       if (!project.stack.includes(value)) project.stack.push(value);
       changed();
-      draw();
-      container.querySelector("input[type=text]")?.focus();
+      renderEditor(true);
     };
     custom.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
@@ -606,10 +1114,90 @@ function renderStack(project) {
     container.append(
       chips,
       el("div", { class: "inline-add" }, custom, button("Agregar tecnología", add)),
-      el("p", { class: "hint" }, "Puedes seleccionar tecnologías del catálogo o agregar una específica para este proyecto."),
+      el("p", { class: "hint" }, "Selecciona tecnologías del catálogo o añade nuevas. Se vinculan automáticamente con sus iconos."),
     );
   };
   draw();
+  return container;
+}
+
+function renderTechDetails(project) {
+  const details = Array.isArray(project.techDetails) ? project.techDetails : [];
+  const ensureDetails = () => {
+    if (!Array.isArray(project.techDetails)) project.techDetails = [];
+    return project.techDetails;
+  };
+  const container = el("div");
+
+  const syncFromStack = () => {
+    const list = ensureDetails();
+    const existing = new Set(list.map((d) => d.name.trim().toLowerCase()));
+    let added = 0;
+    for (const name of project.stack) {
+      if (!existing.has(name.trim().toLowerCase())) {
+        list.push({ name, role: "" });
+        added++;
+      }
+    }
+    if (added > 0) {
+      changed();
+      renderEditor(true);
+    }
+  };
+
+  if (!details.length) {
+    container.append(
+      el(
+        "p",
+        { class: "empty-blocks", style: "margin-bottom:12px" },
+        "Opcional: explica para qué se utilizó cada tecnología en este proyecto (se muestra en tarjetas enriquecidas en la landing).",
+      ),
+    );
+  }
+
+  details.forEach((item, index) => {
+    container.append(
+      el(
+        "div",
+        { class: "nested-item" },
+        grid(
+          field(item, "name", "Tecnología", { placeholder: "GSAP / Laravel / Flutter" }),
+          field(item, "role", "¿Cómo se usó en este proyecto?", {
+            placeholder: "Coreografía de scroll y animaciones fluidas de la trayectoria.",
+          }),
+        ),
+        el(
+          "div",
+          { class: "actions end" },
+          button("↑", () => move(details, item, -1), "secondary", { disabled: index === 0 }),
+          button("↓", () => move(details, item, 1), "secondary", { disabled: index === details.length - 1 }),
+          button(
+            "Quitar",
+            () => {
+              details.splice(index, 1);
+              changed();
+              renderEditor(true);
+            },
+            "danger",
+          ),
+        ),
+      ),
+    );
+  });
+
+  container.append(
+    el(
+      "div",
+      { class: "actions" },
+      button("Importar desde el stack seleccionado", syncFromStack, "secondary"),
+      button("+ Agregar explicación", () => {
+        ensureDetails().push({ name: "", role: "" });
+        changed();
+        renderEditor(true);
+      }),
+    ),
+  );
+
   return container;
 }
 
@@ -665,7 +1253,16 @@ function renderPreview(project) {
   for (const block of blocks) {
     if (block.type === "heading") article.append(el("h2", {}, block.text));
     else if (block.type === "paragraph") article.append(el("p", { class: "paragraph" }, block.text));
-    else if (block.type === "image") {
+    else if (block.type === "callout") {
+      article.append(
+        el(
+          "blockquote",
+          { style: "border-left:3px solid #38bdf8;padding:10px 14px;background:#101829;border-radius:6px" },
+          block.title ? el("strong", { style: "display:block;margin-bottom:4px" }, block.title) : null,
+          el("p", { style: "margin:0;white-space:pre-wrap" }, block.text),
+        ),
+      );
+    } else if (block.type === "image") {
       const src = safeImage(block.src);
       article.append(
         el(
@@ -722,11 +1319,11 @@ function renderGallery(project) {
       el(
         "div",
         {},
-        el("h2", {}, "Galería"),
+        el("h2", {}, "Galería visual del proyecto"),
         el(
           "p",
           { class: "hint" },
-          "Además de la imagen principal. Cada imagen puede llevar una descripción formal del contenido, de lo realizado y de cómo se hizo.",
+          "Imágenes adicionales a la portada. Cada una se amplía en lightbox y puede incluir su descripción formal.",
         ),
       ),
     ),
@@ -755,16 +1352,11 @@ function renderGallery(project) {
     }
   });
   container.append(
-    el(
-      "div",
-      { class: "field" },
-      el("label", { for: multiId }, "Subir varias imágenes"),
-      multiInput,
-    ),
+    el("div", { class: "field" }, el("label", { for: multiId }, "Subir varias imágenes a la vez"), multiInput),
   );
 
   if (!gallery.length) {
-    container.append(el("p", { class: "empty-blocks" }, "Esta galería todavía no tiene imágenes."));
+    container.append(el("p", { class: "empty-blocks", style: "margin-bottom:12px" }, "Esta galería todavía no tiene imágenes."));
   }
 
   gallery.forEach((item, index) => {
@@ -779,14 +1371,8 @@ function renderGallery(project) {
           el(
             "div",
             { class: "actions" },
-            button("↑", () => move(gallery, item, -1), "secondary", {
-              disabled: index === 0,
-              "aria-label": `Subir imagen ${index + 1}`,
-            }),
-            button("↓", () => move(gallery, item, 1), "secondary", {
-              disabled: index === gallery.length - 1,
-              "aria-label": `Bajar imagen ${index + 1}`,
-            }),
+            button("↑", () => move(gallery, item, -1), "secondary", { disabled: index === 0 }),
+            button("↓", () => move(gallery, item, 1), "secondary", { disabled: index === gallery.length - 1 }),
             button(
               "Eliminar",
               () => {
@@ -795,7 +1381,6 @@ function renderGallery(project) {
                 renderEditor(true);
               },
               "danger",
-              { "aria-label": `Eliminar imagen ${index + 1}` },
             ),
           ),
         ),
@@ -805,9 +1390,8 @@ function renderGallery(project) {
           field(item, "caption", "Descripción", {
             type: "textarea",
             wide: true,
-            rows: 4,
-            placeholder: "Describa el contenido de la imagen, lo realizado y el procedimiento aplicado.",
-            hint: "Texto formal que se muestra debajo de la imagen al abrir el proyecto.",
+            rows: 3,
+            placeholder: "Describe el contenido de la captura, lo realizado y cómo se construyó.",
           }),
         ),
       ),
@@ -839,14 +1423,16 @@ function renderBlocks(project) {
         ? { id, type, text: "" }
         : type === "paragraph"
           ? { id, type, text: "" }
-          : type === "image"
-            ? { id, type, src: "", alt: "" }
-            : { id, type: "code", language: "ts", code: "" };
+          : type === "callout"
+            ? { id, type, title: "Nota técnica", text: "" }
+            : type === "image"
+              ? { id, type, src: "", alt: "" }
+              : { id, type: "code", language: "ts", code: "" };
     project.caseStudy.push(block);
     preview = false;
     changed();
     renderEditor(true);
-    const nodes = editor.querySelectorAll(".block");
+    const nodes = editor.querySelectorAll(".story-block");
     const last = nodes[nodes.length - 1];
     last?.scrollIntoView({ behavior: "smooth", block: "center" });
     last?.querySelector("input, textarea")?.focus({ preventScroll: true });
@@ -858,7 +1444,7 @@ function renderBlocks(project) {
     el(
       "div",
       { class: "section-heading" },
-      el("div", {}, el("h2", {}, "Historia del proyecto"), el("p", { class: "hint" }, "Cuenta paso a paso cómo se hizo, con texto, imágenes y código.")),
+      el("div", {}, el("h2", {}, "Notas técnicas e historia adicional"), el("p", { class: "hint" }, "Bloques libres para profundizar en arquitectura, fragmentos de código, notas destacadas o diagramas.")),
       button(preview ? "Editar bloques" : "Vista previa", () => {
         preview = !preview;
         renderEditor(true);
@@ -871,13 +1457,19 @@ function renderBlocks(project) {
     return container;
   }
 
-  if (!blocks.length) container.append(el("p", { class: "empty-blocks" }, "Esta historia todavía no tiene bloques."));
+  if (!blocks.length) container.append(el("p", { class: "empty-blocks", style: "margin-bottom:12px" }, "Esta historia todavía no tiene bloques adicionales."));
 
   blocks.forEach((block, index) => {
-    const names = { heading: "Subtítulo", paragraph: "Texto", image: "Imagen", code: "Código" };
+    const names = {
+      heading: "Subtítulo",
+      paragraph: "Texto",
+      callout: "Nota destacada",
+      image: "Imagen",
+      code: "Código",
+    };
     const node = el(
       "div",
-      { class: "block" },
+      { class: "block story-block" },
       el(
         "div",
         { class: "block-header" },
@@ -885,14 +1477,8 @@ function renderBlocks(project) {
         el(
           "div",
           { class: "actions" },
-          button("↑", () => move(blocks, block, -1), "secondary", {
-            disabled: index === 0,
-            "aria-label": `Subir bloque ${index + 1}`,
-          }),
-          button("↓", () => move(blocks, block, 1), "secondary", {
-            disabled: index === blocks.length - 1,
-            "aria-label": `Bajar bloque ${index + 1}`,
-          }),
+          button("↑", () => move(blocks, block, -1), "secondary", { disabled: index === 0 }),
+          button("↓", () => move(blocks, block, 1), "secondary", { disabled: index === blocks.length - 1 }),
           button(
             "Eliminar",
             () => {
@@ -901,16 +1487,20 @@ function renderBlocks(project) {
               renderEditor(true);
             },
             "danger",
-            { "aria-label": `Eliminar bloque ${index + 1}` },
           ),
         ),
       ),
     );
 
     if (block.type === "heading") {
-      node.append(field(block, "text", "Subtítulo", { placeholder: "Arquitectura" }));
+      node.append(field(block, "text", "Subtítulo", { placeholder: "Arquitectura de despliegue" }));
     } else if (block.type === "paragraph") {
       node.append(field(block, "text", "Texto", { type: "textarea", rows: 5 }));
+    } else if (block.type === "callout") {
+      node.append(
+        field(block, "title", "Título de la nota (opcional)", { optional: true, placeholder: "Decisión de ingeniería" }),
+        field(block, "text", "Contenido destacado", { type: "textarea", rows: 4 }),
+      );
     } else if (block.type === "image") {
       node.append(
         grid(
@@ -934,6 +1524,7 @@ function renderBlocks(project) {
       { class: "actions add-blocks" },
       button("+ Subtítulo", () => add("heading")),
       button("+ Texto", () => add("paragraph")),
+      button("+ Nota destacada", () => add("callout")),
       button("+ Imagen", () => add("image")),
       button("+ Código", () => add("code")),
     ),
@@ -941,8 +1532,147 @@ function renderBlocks(project) {
   return container;
 }
 
+function renderSeoTab(project) {
+  const seo = ensureSeo(project);
+  const previewBox = el("div", { class: "seo-preview" });
+  const paintSeo = () => {
+    const href = getProjectHref(project);
+    const title = seo.title?.trim() || `${project.title || "Proyecto"} — Caso de Estudio | Jonathan Rivera`;
+    const desc =
+      seo.description?.trim() ||
+      project.tagline?.trim() ||
+      project.desc ||
+      "Descripción del proyecto en buscadores.";
+    previewBox.replaceChildren(
+      el("div", { class: "seo-preview__url" }, `${SITE_URL}${href}`),
+      el("h3", { class: "seo-preview__title" }, title),
+      el("p", { class: "seo-preview__desc" }, desc),
+    );
+  };
+
+  const kwId = `admin-kw-${++fieldId}`;
+  const kwInput = el("input", {
+    id: kwId,
+    type: "text",
+    value: Array.isArray(seo.keywords) ? seo.keywords.join(", ") : "",
+    placeholder: "Laravel, Flutter, Caso de estudio, Desarrollo Web",
+  });
+  kwInput.addEventListener("input", () => {
+    const list = kwInput.value
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+    if (list.length) seo.keywords = list;
+    else delete seo.keywords;
+    changed();
+  });
+
+  paintSeo();
+
+  return [
+    section(
+      "Posicionamiento SEO y ruta dedicada",
+      el("p", { class: "hint", style: "margin-bottom:14px" }, `Cada proyecto genera su propia página estática en ${getProjectHref(project)} con Open Graph, canonical, datos estructurados JSON-LD y entrada automática en /sitemap.xml.`),
+      previewBox,
+      grid(
+        field(project, "route", "Slug / Ruta pública", {
+          placeholder: "/mi-proyecto",
+          hint: `URL final generada: ${SITE_URL}${getProjectHref(project)}`,
+          after: paintSeo,
+        }),
+        field(project, "id", "ID interno", {
+          placeholder: "mi-proyecto",
+        }),
+        field(seo, "title", "Meta título SEO (opcional, ideal 50–60 caracteres)", {
+          wide: true,
+          optional: true,
+          placeholder: `${project.title || "Proyecto"} — Caso de Estudio | Jonathan Rivera`,
+          after: paintSeo,
+        }),
+        field(seo, "description", "Meta descripción SEO (opcional, ideal 140–160 caracteres)", {
+          type: "textarea",
+          rows: 3,
+          wide: true,
+          optional: true,
+          placeholder: "Resumen claro para Google y redes sociales destacando tecnologías y resultado.",
+          after: paintSeo,
+        }),
+        el(
+          "div",
+          { class: "field wide" },
+          el("label", { for: kwId }, "Palabras clave (separadas por coma)"),
+          kwInput,
+          el("small", { class: "hint" }, "Si se deja vacío, se usan automáticamente las tecnologías y la categoría del proyecto."),
+        ),
+      ),
+    ),
+  ];
+}
+
 function renderProject(p) {
   const auto = newProjects.get(p);
+
+  const subtabs = el(
+    "nav",
+    { class: "project-subtabs", role: "tablist", "aria-label": "Secciones del proyecto" },
+    PROJECT_SUBTABS.map(([id, label]) =>
+      el(
+        "button",
+        {
+          type: "button",
+          role: "tab",
+          class: projectSubtab === id ? "active" : "",
+          "aria-selected": String(projectSubtab === id),
+          onclick: () => {
+            richEditor?.sync();
+            projectSubtab = id;
+            persistSession();
+            renderEditor(true);
+          },
+        },
+        label,
+      ),
+    ),
+  );
+
+  if (projectSubtab === "design") {
+    return [subtabs, ...renderDesignTab(p)];
+  }
+  if (projectSubtab === "journey") {
+    return [subtabs, ...renderJourneyTab(p)];
+  }
+  if (projectSubtab === "tech") {
+    return [
+      subtabs,
+      section("Stack del proyecto", renderStack(p)),
+      section("Explicación por tecnología (Landing)", renderTechDetails(p)),
+    ];
+  }
+  if (projectSubtab === "media") {
+    return [
+      subtabs,
+      section(
+        "Imagen principal (Hero)",
+        grid(
+          imageField(p, "image", "Ruta de la imagen principal", "proyectos"),
+          field(p, "imageAlt", "Texto alternativo", { wide: true }),
+          field(p, "imageCaption", "Descripción formal de la portada", {
+            type: "textarea",
+            wide: true,
+            rows: 3,
+            placeholder: "Describe el contenido de la imagen principal, lo realizado y su propósito.",
+          }),
+        ),
+      ),
+      renderGallery(p),
+      renderBlocks(p),
+    ];
+  }
+  if (projectSubtab === "seo") {
+    return [subtabs, ...renderSeoTab(p)];
+  }
+
+  // Subtab: general
   const title = field(p, "title", "Título", {
     wide: true,
     after: (value) => {
@@ -973,6 +1703,7 @@ function renderProject(p) {
   };
 
   return [
+    subtabs,
     section(
       "Información general",
       grid(
@@ -991,7 +1722,10 @@ function renderProject(p) {
           after: () => renderEditor(true),
         }),
         synced("id", "ID"),
-        synced("route", "Ruta", { placeholder: "/mi-proyecto" }),
+        synced("route", "Ruta del proyecto", {
+          placeholder: "/mi-proyecto",
+          hint: `Landing pública: ${getProjectHref(p)}`,
+        }),
         field(p, "filter", "Filtro", {
           type: "select",
           choices: [
@@ -1004,34 +1738,18 @@ function renderProject(p) {
         field(p, "category", "Categoría"),
         field(p, "level", "Nivel o estado"),
         richDescriptionField(p),
-        field(p, "learn", "Aprendizaje", { type: "textarea", wide: true }),
+        field(p, "learn", "Aprendizaje clave (se destaca en la landing)", { type: "textarea", wide: true }),
       ),
     ),
-    section(
-      "Imagen principal",
-      grid(
-        imageField(p, "image", "Ruta de la imagen", "proyectos"),
-        field(p, "imageAlt", "Texto alternativo", { wide: true }),
-        field(p, "imageCaption", "Descripción", {
-          type: "textarea",
-          wide: true,
-          rows: 4,
-          placeholder: "Describa el contenido de la imagen, lo realizado y el procedimiento aplicado.",
-          hint: "Texto formal que se muestra debajo de la imagen principal al abrir el proyecto.",
-        }),
-      ),
-    ),
-    renderGallery(p),
-    section("Tecnologías", renderStack(p)),
-    section("Enlaces", renderLinks(p)),
+    section("Enlaces externos", renderLinks(p)),
     el(
       "details",
       { class: "editor-section", open: editor.querySelector("details")?.open || undefined },
-      el("summary", {}, "Textos de la tarjeta y datos adicionales"),
+      el("summary", {}, "Textos de la tarjeta del inicio y datos adicionales"),
       grid(
         field(p, "index", "Índice", { placeholder: "01" }),
         field(p, "meta", "Metadatos de la tarjeta", { placeholder: "01 · Web · 2026" }),
-        field(p, "text", "Texto de la tarjeta", { type: "textarea", wide: true }),
+        field(p, "text", "Texto breve de la tarjeta", { type: "textarea", wide: true }),
         field(p, "learnShort", "Aprendizaje breve", { wide: true }),
         el(
           "div",
@@ -1044,7 +1762,6 @@ function renderProject(p) {
         ),
       ),
     ),
-    renderBlocks(p),
   ];
 }
 
@@ -1092,14 +1809,8 @@ function renderTech(group) {
       el(
         "div",
         { class: "actions end" },
-        button("↑", () => move(group.items, item, -1), "secondary", {
-          disabled: index === 0,
-          "aria-label": "Subir tecnología",
-        }),
-        button("↓", () => move(group.items, item, 1), "secondary", {
-          disabled: index === group.items.length - 1,
-          "aria-label": "Bajar tecnología",
-        }),
+        button("↑", () => move(group.items, item, -1), "secondary", { disabled: index === 0 }),
+        button("↓", () => move(group.items, item, 1), "secondary", { disabled: index === group.items.length - 1 }),
         button(
           "Quitar tecnología",
           () => {
@@ -1188,10 +1899,34 @@ function setBusy(busy) {
   });
 }
 
+function cleanProjectForSave(project) {
+  const next = { ...project };
+  if (Array.isArray(next.gallery)) {
+    next.gallery = next.gallery.filter((item) => item?.src);
+  }
+  if (Array.isArray(next.metrics)) {
+    next.metrics = next.metrics.filter((item) => item?.value?.trim() || item?.label?.trim());
+  }
+  if (Array.isArray(next.journey)) {
+    next.journey = next.journey.filter(
+      (step) => step?.title?.trim() || step?.description?.trim() || step?.phase?.trim(),
+    );
+  }
+  if (Array.isArray(next.techDetails)) {
+    next.techDetails = next.techDetails.filter((item) => item?.name?.trim() || item?.role?.trim());
+  }
+  if (next.summary && !next.summary.challenge?.trim() && !next.summary.solution?.trim() && !next.summary.impact?.trim()) {
+    delete next.summary;
+  }
+  if (next.seo && !next.seo.title?.trim() && !next.seo.description?.trim() && !(next.seo.keywords?.length)) {
+    delete next.seo;
+  }
+  return next;
+}
+
 async function save() {
   richEditor?.sync();
   if (!state || saving || uploading || !isDirty()) return;
-  // Confirma cualquier cambio de nombre pendiente antes de guardar.
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   richEditor?.sync();
 
@@ -1202,12 +1937,7 @@ async function save() {
   try {
     const payload = {
       ...state,
-      projects: state.projects.map((project) => ({
-        ...project,
-        gallery: Array.isArray(project.gallery)
-          ? project.gallery.filter((item) => item?.src)
-          : project.gallery,
-      })),
+      projects: state.projects.map(cleanProjectForSave),
       revision,
     };
     const result = await request("save-all", payload);
@@ -1264,6 +1994,9 @@ async function load(discard = false) {
     restored = isDirty();
   }
   if (session && labels[session.tab]) tab = session.tab;
+  if (session && PROJECT_SUBTABS.some(([id]) => id === session.projectSubtab)) {
+    projectSubtab = session.projectSubtab;
+  }
 
   for (const key of Object.keys(selected)) {
     selected[key] = state[key][session?.indices?.[key] || 0] || state[key][0] || null;

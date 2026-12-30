@@ -1814,6 +1814,7 @@
   color: #09090b;
   font-size: var(--type-small);
   letter-spacing: 0.08em;
+  text-decoration: none;
   text-transform: uppercase;
   cursor: pointer;
 }
@@ -1918,6 +1919,7 @@
   background: rgba(8, 9, 13, 0.9);
   color: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
 

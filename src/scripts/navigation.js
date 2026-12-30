@@ -145,6 +145,9 @@ export function initNavigation() {
     return;
   }
 
+  const isStandalone = nav.dataset.navMode === "standalone";
+  const defaultRoute = nav.dataset.defaultRoute || DEFAULT_ROUTE;
+
   let isOpen = false;
   let activeIndex = -1;
   let activeTl = null;
@@ -197,7 +200,7 @@ export function initNavigation() {
     if (index >= 0 && navLinks[index]?.dataset.route) {
       routeEl.textContent = navLinks[index].dataset.route;
     } else {
-      routeEl.textContent = DEFAULT_ROUTE;
+      routeEl.textContent = defaultRoute;
     }
     if (index >= 0) scrollActiveIntoView();
   };
@@ -294,6 +297,10 @@ export function initNavigation() {
   backdrop.addEventListener("click", () => isOpen && closeMenu());
 
   pathLink.addEventListener("click", (event) => {
+    if (isStandalone) {
+      if (isOpen) closeMenu();
+      return;
+    }
     event.preventDefault();
     if (isOpen) closeMenu();
     goHome();

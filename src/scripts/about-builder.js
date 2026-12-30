@@ -399,13 +399,10 @@ export function initAboutBuilder() {
 
     const dialog = event.target?.closest?.("#project-case");
     if (dialog && !dialog.hidden) {
-      const multiplier =
-        event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? dialog.clientHeight : 1;
-      const code = event.target.closest(".project-case__code pre");
-      if (code && Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
-        code.scrollLeft += event.deltaX * multiplier;
-      } else {
-        scrollProjectCase(event.target, event.deltaY * multiplier);
+      // Dejar que el navegador gestione el scroll nativo con inercia dentro del modal
+      if (event.target.closest(".project-case__landing-scroll")) {
+        event.stopPropagation();
+        return;
       }
       event.preventDefault();
       event.stopPropagation();
@@ -456,6 +453,9 @@ export function initAboutBuilder() {
           certCarouselAxis = dx > dy ? "x" : "y";
         }
         if (certCarouselAxis === "x") return;
+      }
+      if (e.target?.closest?.("#project-case .project-case__landing-scroll")) {
+        return;
       }
       const delta = touchY - y;
       touchY = y;

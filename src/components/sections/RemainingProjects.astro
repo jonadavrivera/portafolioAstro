@@ -1,6 +1,7 @@
 ---
 import type { Project } from "../../data/projects";
 import { projectAttributes } from "../../utils/project-attributes";
+import { getProjectHref } from "../../utils/project-routing";
 import TechChip from "../ui/TechChip.astro";
 
 interface Props {
@@ -173,9 +174,9 @@ const deckProjects = projects.filter((project) => Boolean(project.image)).slice(
                       </ul>
                     )
                   }
-                  <button type="button" class="project-detail__link font-fira remaining-project__open" data-open-project>
-                    Ver información completa
-                  </button>
+                  <a href={getProjectHref(project)} class="project-detail__link font-fira remaining-project__open">
+                    Ver caso completo →
+                  </a>
                 </div>
               </article>
             ))

@@ -27,6 +27,7 @@ const devOnlyAdmin = {
 
 // https://astro.build/config
 export default defineConfig({
+  site: 'https://jonadavrivera.com',
   integrations: [devOnlyAdmin],
   vite: {
     plugins: [tailwindcss(), localPortfolioAdminPlugin()],

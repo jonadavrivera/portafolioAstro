@@ -10,10 +10,18 @@ import "./motion-libs.js";
 import "./three-lite.js";
 import { bootCoreHero } from "./core-hero.js";
 import { initInteractions } from "./interactions.js";
+import { goToSection } from "./navigation.js";
 
 function startPortfolio() {
   bootCoreHero();
   initInteractions();
+
+  const hash = window.location.hash;
+  if (hash && /^#(sobre-mi|experiencia|proyectos|mas-proyectos|tecnologias|proceso|formacion|cierre)$/.test(hash)) {
+    window.setTimeout(() => {
+      goToSection(hash);
+    }, 260);
+  }
 }
 
 if (document.readyState === "loading") {

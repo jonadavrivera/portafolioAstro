@@ -5,6 +5,7 @@
  */
 import "./three-lite.js";
 import { resolveTech, techMonogram } from "../utils/tech-lookup.ts";
+import { initProjectScope } from "./project-landing.js";
 
 const ABOUT_URL = "jonadavrivera.com/sobre-mi";
 const PROJECTS_URL = "jonadavrivera.com/proyectos";
@@ -248,10 +249,25 @@ export function initProjectsGallery() {
   let activeFilter = "todos";
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const caseStudy = document.getElementById("project-case");
+  const caseDialog = document.getElementById("project-case-dialog");
   const caseClose = document.getElementById("project-case-close");
+  const casePrev = document.getElementById("project-case-prev");
+  const caseNext = document.getElementById("project-case-next");
+  const caseCounter = document.getElementById("project-case-counter");
+  const caseSwitchPills = caseStudy
+    ? Array.from(caseStudy.querySelectorAll("[data-modal-switch]"))
+    : [];
+  const caseOpenFull = document.getElementById("project-case-open-full");
+  const caseLandingScroll = document.getElementById("project-case-landing-scroll");
+  const caseLandingMount = document.getElementById("project-case-landing-mount");
+  const modalLightbox = document.getElementById("pj-modal-lightbox");
   const moreButton = document.getElementById("project-detail-more");
   const macWindow = document.getElementById("mac-window");
   const termNav = document.querySelector(".term-nav");
+  let activeModalScope = null;
+  let activeModalProjectId = "";
+  let activeModalPrevId = "";
+  let activeModalNextId = "";
 
   if (!cards.length && remainingCards.length) {
     // Permite abrir los proyectos restantes aunque no haya proyectos destacados.
@@ -478,6 +494,9 @@ export function initProjectsGallery() {
       if (ui.level) ui.level.textContent = pad(visibleIndex + 1);
       if (ui.levelTotal) ui.levelTotal.textContent = pad(list.length);
       if (ui.levelName) ui.levelName.textContent = card.dataset.level || "";
+      if (moreButton && moreButton.tagName === "A") {
+        moreButton.setAttribute("href", card.dataset.href || "/proyectos");
+      }
     }
     if (ui.caseIndex) ui.caseIndex.textContent = pad(visibleIndex + 1) + " / " + pad(list.length);
     if (ui.casePeriod) ui.casePeriod.textContent = card.dataset.period || "";
@@ -549,6 +568,83 @@ export function initProjectsGallery() {
     };
   }
 
+  function isModifiedClick(event) {
+    return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0;
+  }
+
+  function mountProjectLanding(projectId) {
+    if (!caseStudy || !caseLandingMount) return false;
+    const templates = Array.from(caseStudy.querySelectorAll("template[data-project-landing]"));
+    const tpl = templates.find((item) => item.dataset.projectLanding === projectId);
+    if (!tpl) return false;
+
+    if (activeModalScope) {
+      activeModalScope.kill();
+      activeModalScope = null;
+    }
+
+    activeModalProjectId = projectId;
+    activeModalPrevId = tpl.dataset.projectPrev || "";
+    activeModalNextId = tpl.dataset.projectNext || "";
+
+    const href = tpl.dataset.projectHref || `/proyectos/${projectId}`;
+    const title = tpl.dataset.projectTitle || projectId;
+    const idx = Number(tpl.dataset.projectIndex || 0);
+
+    if (ui.caseRoute) ui.caseRoute.textContent = href;
+    if (caseOpenFull) caseOpenFull.setAttribute("href", href);
+    if (caseDialog) caseDialog.setAttribute("aria-label", title);
+    if (caseCounter) {
+      caseCounter.textContent = `${pad(idx + 1)} / ${pad(templates.length)}`;
+    }
+    caseSwitchPills.forEach((pill) => {
+      const active = pill.dataset.modalSwitch === projectId;
+      pill.classList.toggle("is-active", active);
+      pill.setAttribute("aria-pressed", active ? "true" : "false");
+      if (active) pill.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+
+    caseLandingMount.replaceChildren(tpl.content.cloneNode(true));
+    if (caseLandingScroll) caseLandingScroll.scrollTop = 0;
+
+    const scopeEl = caseLandingMount.querySelector("[data-project-scope]");
+    if (scopeEl) {
+      scopeEl.querySelectorAll("[data-modal-project-id]").forEach((link) => {
+        link.addEventListener("click", (event) => {
+          if (isModifiedClick(event)) return;
+          const nextId = link.dataset.modalProjectId;
+          if (!nextId) return;
+          event.preventDefault();
+          mountProjectLanding(nextId);
+        });
+      });
+
+      scopeEl.querySelectorAll("[data-close-modal]").forEach((btn) => {
+        btn.addEventListener("click", () => setCaseOpen(false));
+      });
+
+      activeModalScope = initProjectScope(scopeEl, {
+        scroller: caseLandingScroll || undefined,
+        dialog: modalLightbox || undefined,
+      });
+    }
+
+    return true;
+  }
+
+  function openProjectModal(projectId, triggerEl) {
+    if (!caseStudy || !caseLandingMount) return false;
+    caseTrigger = triggerEl || null;
+    caseStudy.hidden = false;
+    const mounted = mountProjectLanding(projectId);
+    if (!mounted) {
+      caseStudy.hidden = true;
+      return false;
+    }
+    setCaseOpen(true);
+    return true;
+  }
+
   function setCaseOpen(open) {
     if (!caseStudy) return;
     if (caseTl) {
@@ -557,15 +653,14 @@ export function initProjectsGallery() {
     }
 
     const chrome = caseStudy.querySelector(".project-case__chrome");
-    const media = caseStudy.querySelector(".project-case__media");
-    const copyBits = caseStudy.querySelectorAll(".project-case__copy > *");
-    const sourceCard = caseTrigger?.closest(".remaining-project") || document.querySelector(".project-pass.is-current .project-pass__select") || document.querySelector(".project-pass.is-current");
-    const sourceRect = open && sourceCard ? sourceCard.getBoundingClientRect() : null;
+    const win = caseStudy.querySelector(".project-case__window");
     caseOpen = open;
 
     if (macWindow) macWindow.classList.toggle("is-case-open", open);
     if (termNav) termNav.classList.toggle("is-case-open", open);
     macBody.classList.toggle("is-case-locked", open);
+    if (open) window.__portfolioLenis?.stop?.();
+    else window.__portfolioLenis?.start?.();
 
     if (open) {
       caseStudy.hidden = false;
@@ -573,44 +668,26 @@ export function initProjectsGallery() {
       if (!gsap || reduceMotion) return;
       gsap.ticker.wake();
 
-      const to = media ? media.getBoundingClientRect() : null;
-      const flip =
-        sourceRect && to && to.width > 8 && to.height > 8
-          ? {
-              x: sourceRect.left + sourceRect.width / 2 - (to.left + to.width / 2),
-              y: sourceRect.top + sourceRect.height / 2 - (to.top + to.height / 2),
-              scale: Math.max(0.28, Math.min(sourceRect.width / to.width, sourceRect.height / to.height)),
-            }
-          : null;
-
       gsap.set(caseStudy, { autoAlpha: 0 });
-      if (media) {
-        gsap.set(media, {
-          x: flip ? flip.x : 36,
-          y: flip ? flip.y : 18,
-          scale: flip ? flip.scale : 0.92,
-          autoAlpha: 1,
-          transformOrigin: "50% 50%",
-        });
-      }
+      if (win) gsap.set(win, { y: 18, scale: 0.985, autoAlpha: 0 });
 
-      caseTl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      caseTl = gsap.timeline({
+        defaults: { ease: "power3.out" },
+      });
       caseTl
-        .to(caseStudy, { autoAlpha: 1, duration: 0.34 })
-        .fromTo(chrome, { y: -18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.42 }, 0.06)
-        .to(media, { x: 0, y: 0, scale: 1, duration: 0.78, ease: "power4.out" }, 0.02)
-        .fromTo(
-          copyBits,
-          { x: -22, y: 14, autoAlpha: 0 },
-          { x: 0, y: 0, autoAlpha: 1, duration: 0.48, stagger: 0.042 },
-          0.18
-        );
+        .to(caseStudy, { autoAlpha: 1, duration: 0.22 })
+        .to(win, { y: 0, scale: 1, autoAlpha: 1, duration: 0.32 }, 0.02)
+        .fromTo(chrome, { y: -8, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.26 }, 0.04);
       return;
     }
 
     const finishClose = () => {
+      if (activeModalScope) {
+        activeModalScope.kill();
+        activeModalScope = null;
+      }
       caseStudy.hidden = true;
-      if (gsap) gsap.set([caseStudy, chrome, media, copyBits], { clearProps: "all" });
+      if (gsap) gsap.set([caseStudy, chrome, win], { clearProps: "all" });
       if (caseTrigger) caseTrigger.focus({ preventScroll: true });
       else if (moreButton) moreButton.focus();
       caseTrigger = null;
@@ -621,30 +698,24 @@ export function initProjectsGallery() {
       return;
     }
 
-    const flip = readCaseFlip(media);
     caseTl = gsap.timeline({
       defaults: { ease: "power2.in" },
       onComplete: finishClose,
     });
     caseTl
-      .to(copyBits, { x: -12, y: 8, autoAlpha: 0, duration: 0.18, stagger: 0.016 })
-      .to(
-        media,
-        flip
-          ? { x: flip.x, y: flip.y, scale: flip.scale, duration: 0.4, ease: "power3.inOut" }
-          : { x: 24, scale: 0.96, autoAlpha: 0, duration: 0.22 },
-        0
-      )
-      .to(chrome, { y: -12, autoAlpha: 0, duration: 0.18 }, 0.04)
-      .to(caseStudy, { autoAlpha: 0, duration: 0.26 }, 0.16);
+      .to(win, { y: 14, scale: 0.985, autoAlpha: 0, duration: 0.22 }, 0)
+      .to(caseStudy, { autoAlpha: 0, duration: 0.24 }, 0.06);
   }
 
   function paintActive(id) {
     cards.forEach((card) => {
       const active = card.dataset.project === id;
       card.classList.toggle("is-current", active);
-      const button = card.querySelector(".project-pass__select");
-      if (button) button.setAttribute("aria-pressed", active ? "true" : "false");
+      const link = card.querySelector(".project-pass__select");
+      if (link && link.tagName === "A") {
+        if (active) link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
+      }
     });
   }
 
@@ -1126,16 +1197,42 @@ export function initProjectsGallery() {
   if (ui.levelTotal) ui.levelTotal.textContent = pad(cards.length);
 
   cards.forEach((card) => {
-    const button = card.querySelector(".project-pass__select");
-    if (!button) return;
-    button.addEventListener("click", () => {
-      fillDetail(card);
-      currentId = card.dataset.project || currentId;
-      paintActive(currentId);
-      caseTrigger = button;
-      setCaseOpen(true);
+    const link = card.querySelector(".project-pass__select");
+    if (!link) return;
+    link.addEventListener("click", (event) => {
+      if (isModifiedClick(event)) return;
+      const id = card.dataset.project;
+      if (!id) return;
+      if (openProjectModal(id, link)) {
+        event.preventDefault();
+        fillDetail(card);
+        currentId = id;
+        paintActive(currentId);
+      }
     });
   });
+
+  if (moreButton) {
+    moreButton.addEventListener("click", (event) => {
+      if (isModifiedClick(event)) return;
+      const id = currentId || cards[0]?.dataset.project;
+      if (id && openProjectModal(id, moreButton)) {
+        event.preventDefault();
+      }
+    });
+  }
+
+  remainingCards.forEach((card) => {
+    const openLink = card.querySelector(".remaining-project__open");
+    openLink?.addEventListener("click", (event) => {
+      if (isModifiedClick(event)) return;
+      const id = card.dataset.project;
+      if (id && openProjectModal(id, openLink)) {
+        event.preventDefault();
+      }
+    });
+  });
+
   filters.forEach((button) => {
     button.addEventListener("click", () => {
       applyFilter(button.dataset.filter);
@@ -1163,28 +1260,31 @@ export function initProjectsGallery() {
     });
   }
 
-  if (moreButton) {
-    moreButton.addEventListener("click", () => {
-      const card = cards.find((item) => item.dataset.project === currentId);
-      if (card) fillDetail(card);
-      caseTrigger = moreButton;
-      setCaseOpen(true);
+  if (caseClose) caseClose.addEventListener("click", () => setCaseOpen(false));
+  if (casePrev) {
+    casePrev.addEventListener("click", () => {
+      if (activeModalPrevId) mountProjectLanding(activeModalPrevId);
     });
   }
-
-  remainingCards.forEach((card) => {
-    const openButton = card.querySelector("[data-open-project]");
-    openButton?.addEventListener("click", () => {
-      fillDetail(card);
-      caseTrigger = openButton;
-      setCaseOpen(true);
+  if (caseNext) {
+    caseNext.addEventListener("click", () => {
+      if (activeModalNextId) mountProjectLanding(activeModalNextId);
+    });
+  }
+  caseSwitchPills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      const targetId = pill.dataset.modalSwitch;
+      if (targetId && targetId !== activeModalProjectId) {
+        mountProjectLanding(targetId);
+      }
     });
   });
 
-  if (caseClose) caseClose.addEventListener("click", () => setCaseOpen(false));
-
   document.addEventListener("keydown", (event) => {
     if (caseOpen && event.key === "Escape") {
+      if (modalLightbox?.open) return;
+      const contactDialog = document.getElementById("contact-dialog");
+      if (contactDialog && !contactDialog.hidden) return;
       event.preventDefault();
       setCaseOpen(false);
     }
@@ -1265,6 +1365,7 @@ export function initProjectsGallery() {
     scene,
     kill() {
       if (fallbackId) window.clearTimeout(fallbackId);
+      if (activeModalScope) activeModalScope.kill();
       if (caseTl) caseTl.kill();
       if (panelTl) panelTl.kill();
       if (scrollTween) scrollTween.kill();

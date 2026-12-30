@@ -1,0 +1,236 @@
+---
+import "../styles/fonts.css";
+import "../styles/term-nav.css";
+import "../styles/project-landing.css";
+import TermNav from "../components/layout/TermNav.astro";
+import ContactDialog from "../components/layout/ContactDialog.astro";
+import type { Project, ProjectTemplate, ProjectTheme } from "../data/projects";
+import {
+  SITE_URL,
+  getContrastingHex,
+  getProjectHref,
+  getProjectSlug,
+  getProjectTemplate,
+  isLightColor,
+  resolveProjectTheme,
+} from "../utils/project-routing";
+
+interface SectionNavItem {
+  id: string;
+  label: string;
+}
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath: string;
+  ogImage?: string;
+  keywords?: string[];
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  project?: Project;
+  allProjects?: Project[];
+  template?: ProjectTemplate;
+  theme?: ProjectTheme;
+  sectionNav?: SectionNavItem[];
+}
+
+const {
+  title,
+  description,
+  canonicalPath,
+  ogImage,
+  keywords = [],
+  jsonLd,
+  project,
+  allProjects = [],
+  template: templateProp,
+  theme: themeProp,
+  sectionNav = [],
+} = Astro.props;
+
+const template: ProjectTemplate =
+  templateProp || (project ? getProjectTemplate(project) : "editorial");
+const theme: ProjectTheme = themeProp || (project ? resolveProjectTheme(project) : resolveProjectTheme({}));
+const lightBg = isLightColor(theme.bg);
+const onAccent = getContrastingHex(theme.accent);
+const onAccentSecondary = getContrastingHex(theme.accentSecondary);
+
+const base = Astro.site?.toString().replace(/\/$/, "") || SITE_URL;
+const canonicalUrl = `${base}${canonicalPath.startsWith("/") ? canonicalPath : `/${canonicalPath}`}`;
+const absoluteOgImage = ogImage
+  ? /^https?:\/\//i.test(ogImage)
+    ? ogImage
+    : `${base}${ogImage.startsWith("/") ? ogImage : `/${ogImage}`}`
+  : undefined;
+
+const themeVars = [
+  `--pj-bg:${theme.bg}`,
+  `--pj-surface:${theme.surface}`,
+  `--pj-accent:${theme.accent}`,
+  `--pj-accent-2:${theme.accentSecondary}`,
+  `--pj-text:${theme.text}`,
+  `--pj-muted:${theme.muted}`,
+  `--pj-on-accent:${onAccent}`,
+  `--pj-on-accent-2:${onAccentSecondary}`,
+].join(";");
+
+const slug = project ? getProjectSlug(project) : "";
+const currentTermRoute = project ? `proyectos/${slug}` : "proyectos";
+---
+
+<!doctype html>
+<html lang="es" class="pj-html" data-theme-mode={lightBg ? "light" : "dark"}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {keywords.length > 0 && <meta name="keywords" content={keywords.join(", ")} />}
+    <meta name="author" content="Jonathan Rivera" />
+    <meta name="theme-color" content={theme.bg} />
+    <link rel="canonical" href={canonicalUrl} />
+
+    <meta property="og:type" content={project ? "article" : "website"} />
+    <meta property="og:locale" content="es_MX" />
+    <meta property="og:site_name" content="Jonathan Rivera — Portafolio" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    {absoluteOgImage && <meta property="og:image" content={absoluteOgImage} />}
+
+    <meta name="twitter:card" content={absoluteOgImage ? "summary_large_image" : "summary"} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    {absoluteOgImage && <meta name="twitter:image" content={absoluteOgImage} />}
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="preload" href="/fonts/fira-code-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/instrument-serif-latin.woff2" as="font" type="font/woff2" crossorigin />
+
+    {
+      jsonLd && (
+        <script
+          type="application/ld+json"
+          is:inline
+          set:html={JSON.stringify(jsonLd)}
+        />
+      )
+    }
+  </head>
+  <body class="pj-page" style={themeVars}>
+    <TermNav standalone currentRoute={currentTermRoute} />
+
+    <div
+      class="pj-scope"
+      data-project-scope
+      data-template={template}
+      data-theme-mode={lightBg ? "light" : "dark"}
+      data-project-slug={slug || undefined}
+      style={themeVars}
+    >
+      <a class="pj-skip" href="#contenido-principal">Saltar al contenido principal</a>
+
+      <div class="pj-progress" aria-hidden="true">
+        <span class="pj-progress__bar" data-reading-progress></span>
+      </div>
+
+      <div class="pj-atmosphere" aria-hidden="true">
+        <div class="pj-atmosphere__glow pj-atmosphere__glow--top"></div>
+        <div class="pj-atmosphere__glow pj-atmosphere__glow--bottom"></div>
+        <div class="pj-atmosphere__rings"></div>
+        <div class="pj-atmosphere__grid"></div>
+        <div class="pj-atmosphere__grid-lit"></div>
+        <div class="pj-atmosphere__spotlight" data-grid-spotlight></div>
+      </div>
+
+      <div class="pj-ruler-x" aria-hidden="true"></div>
+      <div class="pj-ruler-y" aria-hidden="true"></div>
+
+      <header class="pj-page-bar">
+        <div class="pj-container">
+          <div class="pj-page-bar__inner">
+            <div class="pj-breadcrumbs">
+              <a href="/#proyectos" class="pj-back">
+                <span aria-hidden="true">←</span>
+                <span>Portafolio</span>
+              </a>
+              <span class="pj-crumb-sep" aria-hidden="true">/</span>
+              <a href="/proyectos" class="pj-crumb">proyectos</a>
+              {
+                project && (
+                  <>
+                    <span class="pj-crumb-sep" aria-hidden="true">/</span>
+                    <span class="pj-crumb pj-crumb--current">{slug}</span>
+                  </>
+                )
+              }
+            </div>
+
+            {
+              sectionNav.length > 0 && (
+                <nav class="pj-section-nav" aria-label="Secciones del proyecto">
+                  <ul>
+                    {sectionNav.map((item) => (
+                      <li>
+                        <a href={`#${item.id}`} data-section-link={item.id} data-pj-anchor>
+                          {item.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              )
+            }
+          </div>
+
+          {
+            project && allProjects.length > 1 && (
+              <nav class="pj-page-switcher" aria-label="Explorar otros proyectos">
+                <span class="pj-page-switcher__label">// OTROS PROYECTOS:</span>
+                {allProjects.map((item, idx) => (
+                  <a
+                    href={getProjectHref(item)}
+                    class:list={["pj-page-switcher__pill", { "is-active": item.id === project.id }]}
+                    aria-current={item.id === project.id ? "page" : undefined}
+                  >
+                    <span>{String(idx + 1).padStart(2, "0")}</span>
+                    <span>{item.shortTitle || item.title}</span>
+                  </a>
+                ))}
+              </nav>
+            )
+          }
+        </div>
+      </header>
+
+      <main id="contenido-principal" class="pj-main">
+        <slot />
+      </main>
+
+      <footer class="pj-footer">
+        <div class="pj-container pj-footer__inner">
+          <div class="pj-footer__brand">
+            <img src="/assets/images/logo.svg" alt="Logo de Jonathan Rivera" />
+            <div>
+              <p class="pj-footer__title">© <span data-current-year>2026</span> Jonathan Rivera</p>
+              <p class="pj-footer__note">Desarrollador Web Full Stack · HTML5, CSS, JS y GSAP</p>
+            </div>
+          </div>
+          <nav aria-label="Enlaces del pie de página" class="pj-footer__links">
+            <a href="/">Inicio</a>
+            <a href="/proyectos">Proyectos</a>
+            <a href="https://github.com/jonadavrivera" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href="https://www.linkedin.com/in/jonathan-david-rivera-ord/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+          </nav>
+        </div>
+      </footer>
+    </div>
+
+    <ContactDialog />
+
+    <script>
+      import "../scripts/project-landing.js";
+    </script>
+  </body>
+</html>

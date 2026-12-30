@@ -1,0 +1,154 @@
+---
+import ProjectLayout from "../../layouts/ProjectLayout.astro";
+import { projects } from "../../data/projects";
+import {
+  DEFAULT_PROJECT_THEME,
+  PROJECT_TEMPLATES,
+  SITE_URL,
+  getProjectHref,
+  getProjectTemplate,
+  resolveProjectTheme,
+} from "../../utils/project-routing";
+
+const ordered = [
+  ...projects.filter((project) => project.featured !== false),
+  ...projects.filter((project) => project.featured === false),
+];
+
+const templateNames = new Map(PROJECT_TEMPLATES.map((t) => [t.id, t.badge]));
+const base = Astro.site?.toString().replace(/\/$/, "") || SITE_URL;
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: "Proyectos — Jonathan Rivera",
+  description:
+    "Catálogo de casos de estudio, plataformas web y aplicaciones móviles desarrolladas por Jonathan Rivera.",
+  url: `${base}/proyectos`,
+  inLanguage: "es",
+  mainEntity: {
+    "@type": "ItemList",
+    itemListElement: ordered.map((project, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      url: `${base}${getProjectHref(project)}`,
+      name: project.title,
+    })),
+  },
+};
+---
+
+<ProjectLayout
+  title="Proyectos y Casos de Estudio | Jonathan Rivera"
+  description="Explora el catálogo completo de proyectos web, móviles y plataformas desarrolladas por Jonathan Rivera, con su trayectoria, arquitectura y tecnologías."
+  canonicalPath="/proyectos"
+  keywords={["Portafolio", "Proyectos Web", "Casos de Estudio", "Full Stack", "Jonathan Rivera"]}
+  jsonLd={jsonLd}
+  template="editorial"
+  theme={DEFAULT_PROJECT_THEME}
+>
+  <section class="pj-hero pj-hero--editorial" aria-labelledby="archive-title">
+    <div class="pj-container pj-hero__container">
+      <div class="pj-wf-box pj-hero__artboard">
+        <div class="pj-wf-outline" aria-hidden="true"></div>
+        <span class="pj-wf-tag" aria-hidden="true">&lt;section id="proyectos-catalogo" class="archive"&gt;</span>
+        <span class="pj-corner pj-corner--tl" aria-hidden="true"></span>
+        <span class="pj-corner pj-corner--tr" aria-hidden="true"></span>
+        <span class="pj-corner pj-corner--bl" aria-hidden="true"></span>
+        <span class="pj-corner pj-corner--br" aria-hidden="true"></span>
+
+        <div class="pj-dim-bar" aria-hidden="true" data-hero-anim>
+          <span>ARCHIVE · jonadavrivera.com/proyectos</span>
+          <span>ENTREGAS: {String(ordered.length).padStart(2, "0")} · B&amp;W SYSTEM</span>
+        </div>
+
+        <div class="pj-hero__copy">
+          <div class="pj-hero__eyebrow" data-hero-anim>
+            <span class="pj-kicker-inline">// {String(ordered.length).padStart(2, "0")} · CASOS DE ESTUDIO</span>
+            <span class="pj-eyebrow-note">Rutas dedicadas con plantilla propia</span>
+          </div>
+
+          <h1 id="archive-title" class="pj-hero__title" data-hero-anim>
+            Proyectos y trayectoria de trabajo
+          </h1>
+
+          <p class="pj-hero__tagline" data-hero-anim>
+            Cada entrega cuenta con su propia landing page: decisiones de arquitectura, camino de
+            construcción paso a paso, stack tecnológico y capturas detalladas.
+          </p>
+
+          <div class="pj-archive-filters" role="group" aria-label="Filtrar proyectos por categoría" data-hero-anim>
+            <button type="button" class="pj-filter-btn is-active" data-archive-filter="todos" aria-pressed="true">
+              Todos ({ordered.length})
+            </button>
+            <button type="button" class="pj-filter-btn" data-archive-filter="web" aria-pressed="false">
+              Web
+            </button>
+            <button type="button" class="pj-filter-btn" data-archive-filter="movil" aria-pressed="false">
+              Móvil
+            </button>
+            <button type="button" class="pj-filter-btn" data-archive-filter="plataforma" aria-pressed="false">
+              Plataforma
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pj-section" aria-label="Listado de proyectos">
+    <div class="pj-container">
+      <div class="pj-wf-box pj-wf-panel">
+        <span class="pj-wf-tag" aria-hidden="true">&lt;div class="projects-grid"&gt;</span>
+        <p class="pj-section-lead" data-archive-empty hidden>
+          No hay proyectos registrados en esta categoría todavía.
+        </p>
+
+        <div class="pj-archive-grid" data-stagger-group>
+          {
+            ordered.map((project) => {
+              const theme = resolveProjectTheme(project);
+              const tpl = getProjectTemplate(project);
+              return (
+                <a
+                  href={getProjectHref(project)}
+                  class="pj-archive-card"
+                  data-archive-card={project.filter}
+                  data-stagger-item
+                  style={`--card-accent:${theme.accent}`}
+                >
+                  {project.image && (
+                    <div class="pj-archive-card__media">
+                      <img
+                        src={project.image}
+                        alt={project.imageAlt || project.title}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                  )}
+                  <div class="pj-archive-card__body">
+                    <div class="pj-archive-card__meta">
+                      <span>{[project.category, project.period].filter(Boolean).join(" · ")}</span>
+                      <span class="pj-archive-card__tpl">{templateNames.get(tpl) || tpl}</span>
+                    </div>
+                    <h2>{project.title}</h2>
+                    <p>{project.tagline || project.desc || project.text}</p>
+                    {project.stack.length > 0 && (
+                      <ul class="pj-archive-card__stack" aria-label="Tecnologías">
+                        {project.stack.slice(0, 5).map((item) => (
+                          <li>{item}</li>
+                        ))}
+                      </ul>
+                    )}
+                    <span class="pj-archive-card__cta">Ver caso completo →</span>
+                  </div>
+                </a>
+              );
+            })
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+</ProjectLayout>

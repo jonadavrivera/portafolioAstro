@@ -5,6 +5,7 @@
 
 import "./three-lite.js";
 import { initCertificateCarousel, loadCertificates } from "./certificates-orbit.js";
+export { initContactDialog } from "./contact-dialog.js";
 
 const ABOUT_URL = "jonadavrivera.com/sobre-mi";
 const ROUTES = [
@@ -164,54 +165,6 @@ function initTechScene(canvas, section) {
       renderer.dispose();
     },
   };
-}
-
-export function initContactDialog() {
-  const dialog = document.getElementById("contact-dialog");
-  const openers = document.querySelectorAll("[data-contact-open]");
-  const closers = document.querySelectorAll("[data-contact-close]");
-  const copyBtn = document.querySelector("[data-contact-copy]");
-  const feedback = document.querySelector("[data-contact-feedback]");
-  if (!dialog || !openers.length) return;
-
-  let lastFocus = null;
-
-  function openDialog() {
-    lastFocus = document.activeElement;
-    dialog.hidden = false;
-    const closeBtn = dialog.querySelector("[data-contact-close]");
-    if (closeBtn) closeBtn.focus();
-  }
-
-  function closeDialog() {
-    dialog.hidden = true;
-    if (feedback) feedback.hidden = true;
-    if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
-  }
-
-  openers.forEach((button) => button.addEventListener("click", openDialog));
-  closers.forEach((button) => button.addEventListener("click", closeDialog));
-
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !dialog.hidden) closeDialog();
-  });
-
-  if (copyBtn) {
-    copyBtn.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(EMAIL);
-      } catch (error) {
-        const area = document.createElement("textarea");
-        area.value = EMAIL;
-        area.setAttribute("readonly", "");
-        document.body.appendChild(area);
-        area.select();
-        document.execCommand("copy");
-        area.remove();
-      }
-      if (feedback) feedback.hidden = false;
-    });
-  }
 }
 
 export function initClosingPipeline() {

@@ -1,27 +1,28 @@
 ---
 import type { Project } from "../../data/projects";
 import { projectAttributes } from "../../utils/project-attributes";
+import { getProjectHref } from "../../utils/project-routing";
 
 interface Props {
   project: Project;
 }
 
 const { project } = Astro.props;
+const href = getProjectHref(project);
 ---
 
 <article
   class:list={["project-pass", { "is-current": project.current }]}
   {...projectAttributes(project)}
 >
-  <button
-    type="button"
+  <a
+    href={href}
     class="project-pass__select"
-    aria-pressed={project.current ? "true" : "false"}
-    aria-label={`Abrir información de ${project.shortTitle}`}
+    aria-label={`Ver caso completo de ${project.shortTitle}`}
   >
     <span class="project-pass__chrome">
       <span class="experience-doc__dots" aria-hidden="true"></span>
-      <span class="project-pass__route font-fira">{project.route}</span>
+      <span class="project-pass__route font-fira">{href}</span>
     </span>
     <span class="project-pass__scan" aria-hidden="true"></span>
     <span class="project-pass__media">
@@ -34,7 +35,7 @@ const { project } = Astro.props;
       <span class="project-pass__learn font-fira">{project.learnShort}</span>
       <span class="project-pass__stack font-fira">{project.stack.join(" · ")}</span>
     </span>
-  </button>
+  </a>
   <div class="project-pass__links">
     {
       project.links.map((link) => (

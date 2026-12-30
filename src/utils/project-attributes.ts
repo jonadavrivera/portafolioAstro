@@ -1,8 +1,11 @@
 import type { Project } from "../data/projects";
+import { getProjectHref, getProjectSlug } from "./project-routing";
 
 export function projectAttributes(project: Project) {
   return {
     "data-project": project.id,
+    "data-slug": getProjectSlug(project),
+    "data-href": getProjectHref(project),
     "data-route": project.route,
     "data-filter": project.filter,
     "data-index": project.index,

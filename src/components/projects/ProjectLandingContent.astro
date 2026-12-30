@@ -1,0 +1,495 @@
+---
+import type { Project, ProjectTemplate } from "../../data/projects";
+import { sanitizeDescription } from "../../utils/rich-description.mjs";
+import { resolveTech, techMonogram } from "../../utils/tech-lookup";
+import { getProjectHref, resolveProjectTheme } from "../../utils/project-routing";
+
+interface Props {
+  project: Project;
+  template: ProjectTemplate;
+  nextProject?: Project;
+  prevProject?: Project;
+  embedded?: boolean;
+}
+
+const { project, template, nextProject, prevProject, embedded = false } = Astro.props;
+
+const metrics = (project.metrics ?? []).filter((m) => m.value || m.label);
+const summary = project.summary;
+const hasSummary = Boolean(
+  summary?.challenge || summary?.solution || summary?.impact || project.learn,
+);
+const journey = (project.journey ?? []).filter((step) => step.title || step.description);
+const gallery = (project.gallery ?? []).filter((item) => item.src);
+const storyBlocks = project.caseStudy ?? [];
+const richHtml = project.descHtml ? sanitizeDescription(project.descHtml) : "";
+
+const techDetailMap = new Map(
+  (project.techDetails ?? [])
+    .filter((item) => item.name)
+    .map((item) => [item.name.trim().toLowerCase(), item.role]),
+);
+
+const allTechNames = Array.from(
+  new Set([
+    ...project.stack,
+    ...(project.techDetails ?? []).map((t) => t.name).filter(Boolean),
+  ]),
+);
+
+const techEntries = allTechNames.map((name) => {
+  const resolved = resolveTech(name);
+  const role = techDetailMap.get(name.trim().toLowerCase()) || "";
+  return { name, resolved, role };
+});
+
+const nextTheme = nextProject ? resolveProjectTheme(nextProject) : null;
+---
+
+<div class="pj-sections">
+  {
+    metrics.length > 0 && (
+      <section class="pj-section pj-section--compact" aria-label="Métricas e impacto del proyecto">
+        <div class="pj-container">
+          <div class="pj-wf-box pj-wf-panel">
+            <span class="pj-wf-tag" aria-hidden="true">&lt;section class="project-metrics"&gt;</span>
+            <div class="pj-metrics" data-stagger-group>
+              {metrics.map((metric) => (
+                <article class="pj-metric-card" data-stagger-item>
+                  <p class="pj-metric-card__value">{metric.value}</p>
+                  <h3 class="pj-metric-card__label">{metric.label}</h3>
+                  {metric.detail && <p class="pj-metric-card__detail">{metric.detail}</p>}
+                </article>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    hasSummary && (
+      <section id="resumen" class="pj-section" aria-labelledby={embedded ? undefined : "resumen-title"}>
+        <div class="pj-container">
+          <div class="pj-wf-box pj-wf-panel">
+            <div class="pj-wf-outline" aria-hidden="true"></div>
+            <span class="pj-wf-tag" aria-hidden="true">&lt;section id="resumen" class="grid-3"&gt;</span>
+            <span class="pj-corner pj-corner--tl" aria-hidden="true"></span>
+            <span class="pj-corner pj-corner--tr" aria-hidden="true"></span>
+            <span class="pj-corner pj-corner--bl" aria-hidden="true"></span>
+            <span class="pj-corner pj-corner--br" aria-hidden="true"></span>
+
+            <header class="pj-section-head" data-reveal>
+              <p class="pj-kicker">// 01 · CONTEXTO Y RESULTADOS</p>
+              <h2 id={embedded ? undefined : "resumen-title"} class="pj-section-title">
+                DEL PROBLEMA INICIAL A LA SOLUCIÓN EN PRODUCCIÓN
+              </h2>
+            </header>
+
+            {
+              (summary?.challenge || summary?.solution || summary?.impact) && (
+                <div class="pj-pillars" data-stagger-group>
+                  {summary?.challenge && (
+                    <article class="pj-pillar" data-stagger-item>
+                      <span class="pj-pillar__index">01 · EL RETO</span>
+                      <h3>Qué había que resolver</h3>
+                      <p>{summary.challenge}</p>
+                    </article>
+                  )}
+                  {summary?.solution && (
+                    <article class="pj-pillar pj-pillar--accent" data-stagger-item>
+                      <span class="pj-pillar__index">02 · LA SOLUCIÓN</span>
+                      <h3>Cómo se diseñó y construyó</h3>
+                      <p>{summary.solution}</p>
+                    </article>
+                  )}
+                  {summary?.impact && (
+                    <article class="pj-pillar" data-stagger-item>
+                      <span class="pj-pillar__index">03 · EL IMPACTO</span>
+                      <h3>Qué se logró en operación</h3>
+                      <p>{summary.impact}</p>
+                    </article>
+                  )}
+                </div>
+              )
+            }
+
+            {
+              project.learn && (
+                <aside class="pj-learning-band" data-reveal aria-label="Aprendizaje clave">
+                  <span class="pj-learning-band__tag">// APRENDIZAJE CLAVE</span>
+                  <blockquote>
+                    <p>“{project.learn}”</p>
+                  </blockquote>
+                </aside>
+              )
+            }
+
+            {
+              (richHtml || (project.desc && project.tagline && project.desc !== project.tagline)) && (
+                <div class="pj-prose-card" data-reveal>
+                  {richHtml ? (
+                    <div class="pj-prose" set:html={richHtml} />
+                  ) : (
+                    <div class="pj-prose">
+                      <p>{project.desc}</p>
+                    </div>
+                  )}
+                </div>
+              )
+            }
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    !hasSummary && (richHtml || project.desc) && (
+      <section id="resumen" class="pj-section" aria-labelledby={embedded ? undefined : "resumen-title"}>
+        <div class="pj-container">
+          <div class="pj-wf-box pj-wf-panel">
+            <span class="pj-wf-tag" aria-hidden="true">&lt;section id="resumen"&gt;</span>
+            <header class="pj-section-head" data-reveal>
+              <p class="pj-kicker">// 01 · DESCRIPCIÓN</p>
+              <h2 id={embedded ? undefined : "resumen-title"} class="pj-section-title">SOBRE ESTE PROYECTO</h2>
+            </header>
+            <div class="pj-prose-card" data-reveal>
+              {richHtml ? (
+                <div class="pj-prose" set:html={richHtml} />
+              ) : (
+                <div class="pj-prose">
+                  <p>{project.desc}</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    journey.length > 0 && (
+      <section id="trayectoria" class="pj-section pj-section--journey" aria-labelledby={embedded ? undefined : "trayectoria-title"}>
+        <div class="pj-container">
+          <div class="pj-wf-box pj-wf-panel">
+            <div class="pj-wf-outline" aria-hidden="true"></div>
+            <span class="pj-wf-tag" aria-hidden="true">&lt;section id="trayectoria" class="work-timeline"&gt;</span>
+            <span class="pj-corner pj-corner--tl" aria-hidden="true"></span>
+            <span class="pj-corner pj-corner--tr" aria-hidden="true"></span>
+            <span class="pj-corner pj-corner--bl" aria-hidden="true"></span>
+            <span class="pj-corner pj-corner--br" aria-hidden="true"></span>
+
+            <div class="pj-journey-shell">
+              <header class="pj-section-head pj-journey-head" data-reveal>
+                <p class="pj-kicker">// 02 · CAMINO DEL TRABAJO</p>
+                <h2 id={embedded ? undefined : "trayectoria-title"} class="pj-section-title">
+                  TRAYECTORIA Y PROCESO DE REALIZACIÓN
+                </h2>
+                <p class="pj-section-lead">
+                  Cada etapa del desarrollo documentada desde las decisiones de arquitectura hasta su puesta en marcha.
+                </p>
+              </header>
+
+              <div class="pj-timeline" data-journey-container>
+                <div class="pj-timeline__rail" aria-hidden="true">
+                  <span class="pj-timeline__progress" data-journey-line></span>
+                </div>
+
+                <ol class="pj-timeline__list">
+                  {journey.map((step, index) => (
+                    <li class="pj-step" data-journey-step>
+                      <div class="pj-step__marker" aria-hidden="true">
+                        <span>{String(index + 1).padStart(2, "0")}</span>
+                      </div>
+                      <article class="pj-step__card">
+                        <div class="pj-step__meta">
+                          <span class="pj-step__phase">{step.phase || `Fase ${index + 1}`}</span>
+                          {step.period && <span class="pj-step__period">{step.period}</span>}
+                        </div>
+                        <h3 class="pj-step__title">{step.title}</h3>
+                        {step.description && <p class="pj-step__desc">{step.description}</p>}
+
+                        {step.deliverables && step.deliverables.length > 0 && (
+                          <ul class="pj-step__deliverables" aria-label="Entregables de la fase">
+                            {step.deliverables.map((item) => (
+                              <li>{item}</li>
+                            ))}
+                          </ul>
+                        )}
+
+                        {step.image && (
+                          <figure class="pj-step__figure">
+                            <img
+                              src={step.image}
+                              alt={step.imageAlt || step.title}
+                              loading="lazy"
+                              decoding="async"
+                              data-lightbox-src={step.image}
+                              data-lightbox-alt={step.imageAlt || step.title}
+                              data-lightbox-caption={`${step.phase ? `${step.phase} — ` : ""}${step.title}`}
+                            />
+                          </figure>
+                        )}
+                      </article>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    techEntries.length > 0 && (
+      <section id="tecnologias" class="pj-section" aria-labelledby={embedded ? undefined : "tecnologias-title"}>
+        <div class="pj-container">
+          <div class="pj-wf-box pj-wf-panel">
+            <span class="pj-wf-tag" aria-hidden="true">&lt;section id="tecnologias" class="stack-matrix"&gt;</span>
+            <header class="pj-section-head" data-reveal>
+              <p class="pj-kicker">// 03 · STACK Y ARQUITECTURA</p>
+              <h2 id={embedded ? undefined : "tecnologias-title"} class="pj-section-title">
+                TECNOLOGÍAS UTILIZADAS EN ESTE DESARROLLO
+              </h2>
+            </header>
+
+            <ul class="pj-tech-grid" data-stagger-group>
+              {techEntries.map(({ name, resolved, role }) => (
+                <li class:list={["pj-tech-card", { "has-role": Boolean(role) }]} data-stagger-item>
+                  <div class="pj-tech-card__head">
+                    <div class="pj-tech-card__icon" aria-hidden="true">
+                      {resolved.kind === "react" ? (
+                        <svg viewBox="-11.5 -10.232 23 20.463">
+                          <circle cx="0" cy="0" r="2.05" fill="currentColor"></circle>
+                          <g stroke="currentColor" stroke-width="1" fill="none">
+                            <ellipse rx="11" ry="4.2"></ellipse>
+                            <ellipse rx="11" ry="4.2" transform="rotate(60)"></ellipse>
+                            <ellipse rx="11" ry="4.2" transform="rotate(120)"></ellipse>
+                          </g>
+                        </svg>
+                      ) : resolved.icon ? (
+                        <img src={resolved.icon} alt="" loading="lazy" decoding="async" />
+                      ) : (
+                        <span>{techMonogram(name)}</span>
+                      )}
+                    </div>
+                    <h3>{name}</h3>
+                  </div>
+                  {role && <p class="pj-tech-card__role">{role}</p>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    gallery.length > 0 && (
+      <section id="galeria" class="pj-section" aria-labelledby={embedded ? undefined : "galeria-title"}>
+        <div class="pj-container">
+          <div class="pj-wf-box pj-wf-panel">
+            <span class="pj-wf-tag" aria-hidden="true">&lt;section id="galeria" class="visual-archive"&gt;</span>
+            <header class="pj-section-head" data-reveal>
+              <p class="pj-kicker">// 04 · GALERÍA VISUAL</p>
+              <h2 id={embedded ? undefined : "galeria-title"} class="pj-section-title">
+                CAPTURAS, INTERFACES Y DETALLES COMPARTIDOS
+              </h2>
+              <p class="pj-section-lead">
+                Haz clic en cualquier imagen para inspeccionarla en pantalla completa.
+              </p>
+            </header>
+
+            <div
+              class:list={["pj-gallery", `pj-gallery--${template}`, { "is-single": gallery.length === 1 }]}
+              data-stagger-group
+            >
+              {gallery.map((item, idx) => (
+                <figure class="pj-gallery__item" data-stagger-item>
+                  <button
+                    type="button"
+                    class="pj-gallery__trigger"
+                    aria-label={`Ampliar imagen ${idx + 1}: ${item.alt || project.title}`}
+                    data-lightbox-src={item.src}
+                    data-lightbox-alt={item.alt || project.title}
+                    data-lightbox-caption={item.caption || ""}
+                  >
+                    <img
+                      src={item.src}
+                      alt={item.alt || project.imageAlt || project.title}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <span class="pj-gallery__zoom" aria-hidden="true">Ampliar ↗</span>
+                  </button>
+                  {item.caption && <figcaption class="pj-gallery__caption">{item.caption}</figcaption>}
+                </figure>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    storyBlocks.length > 0 && (
+      <section id="historia" class="pj-section" aria-labelledby={embedded ? undefined : "historia-title"}>
+        <div class="pj-container">
+          <div class="pj-wf-box pj-wf-panel">
+            <span class="pj-wf-tag" aria-hidden="true">&lt;article id="historia" class="case-notes"&gt;</span>
+            <header class="pj-section-head" data-reveal>
+              <p class="pj-kicker">// 05 · NOTAS TÉCNICAS E HISTORIA</p>
+              <h2 id={embedded ? undefined : "historia-title"} class="pj-section-title">
+                DETALLES DE IMPLEMENTACIÓN Y DECISIONES CLAVE
+              </h2>
+            </header>
+
+            <div class="pj-story" data-stagger-group>
+              {storyBlocks.map((block, index) => (
+                <div class={`pj-story__block pj-story__block--${block.type}`} data-stagger-item>
+                  {block.type === "heading" && <h3>{block.text}</h3>}
+                  {block.type === "paragraph" && <p class="pj-story__paragraph">{block.text}</p>}
+                  {block.type === "callout" && (
+                    <aside class="pj-callout">
+                      {block.title && <h4>{block.title}</h4>}
+                      <p>{block.text}</p>
+                    </aside>
+                  )}
+                  {block.type === "image" && block.src && (
+                    <figure class="pj-story__figure">
+                      <img
+                        src={block.src}
+                        alt={block.alt || project.title}
+                        loading="lazy"
+                        decoding="async"
+                        data-lightbox-src={block.src}
+                        data-lightbox-alt={block.alt || project.title}
+                        data-lightbox-caption={block.caption || ""}
+                      />
+                      {block.caption && <figcaption>{block.caption}</figcaption>}
+                    </figure>
+                  )}
+                  {block.type === "code" && (
+                    <figure class="pj-code-block">
+                      <figcaption id={`code-label-${project.id}-${index}`} class="pj-code-block__bar">
+                        <span>{block.language || "code"}</span>
+                        <button
+                          type="button"
+                          class="pj-code-copy"
+                          data-copy-code
+                          aria-label="Copiar fragmento de código"
+                        >
+                          Copiar
+                        </button>
+                      </figcaption>
+                      <pre role="region" aria-labelledby={`code-label-${project.id}-${index}`} tabindex="0"><code class={`language-${block.language || "text"}`}>{block.code}</code></pre>
+                    </figure>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="pj-section pj-section--next" aria-label="Continuar explorando proyectos">
+    <div class="pj-container">
+      <div class="pj-next-grid">
+        {
+          nextProject && (
+            <a
+              href={getProjectHref(nextProject)}
+              class="pj-next-card pj-wf-box"
+              data-modal-project-id={embedded ? nextProject.id : undefined}
+              style={
+                nextTheme
+                  ? `--next-accent:${nextTheme.accent};--next-accent-2:${nextTheme.accentSecondary}`
+                  : undefined
+              }
+              data-reveal
+            >
+              <span class="pj-wf-tag" aria-hidden="true">&lt;a rel="next" href="{getProjectHref(nextProject)}"&gt;</span>
+              <div class="pj-next-card__copy">
+                <span class="pj-kicker">// SIGUIENTE PROYECTO →</span>
+                <h2>{nextProject.title}</h2>
+                <p>{nextProject.tagline || nextProject.text || nextProject.desc}</p>
+                <span class="pj-next-card__meta">
+                  {[nextProject.category, nextProject.period].filter(Boolean).join(" · ")}
+                </span>
+              </div>
+              {nextProject.image && (
+                <div class="pj-next-card__media">
+                  <img
+                    src={nextProject.image}
+                    alt={nextProject.imageAlt || nextProject.title}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+              )}
+            </a>
+          )
+        }
+
+        <div class="pj-next-actions" data-reveal>
+          {
+            embedded && (
+              <button type="button" class="pj-btn pj-btn--ghost" data-close-modal>
+                ✕ Cerrar y volver al portafolio
+              </button>
+            )
+          }
+          {
+            prevProject && (
+              <a
+                href={getProjectHref(prevProject)}
+                class="pj-btn pj-btn--ghost"
+                data-modal-project-id={embedded ? prevProject.id : undefined}
+              >
+                ← Anterior: {prevProject.shortTitle || prevProject.title}
+              </a>
+            )
+          }
+          <a href="/proyectos" class="pj-btn pj-btn--ghost">
+            Ver catálogo /proyectos
+          </a>
+          <button type="button" class="pj-btn pj-btn--primary" data-contact-open>
+            ¿Hablamos del siguiente proyecto? ↗
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+{
+  !embedded && (
+    <dialog id="pj-lightbox" class="pj-lightbox" aria-label="Vista ampliada de imagen" closedby="any">
+      <div class="pj-lightbox__shell">
+        <header class="pj-lightbox__bar">
+          <span class="pj-lightbox__counter" data-lightbox-counter></span>
+          <div class="pj-lightbox__controls">
+            <button type="button" class="pj-lightbox__btn" data-lightbox-prev aria-label="Imagen anterior">←</button>
+            <button type="button" class="pj-lightbox__btn" data-lightbox-next aria-label="Imagen siguiente">→</button>
+            <form method="dialog">
+              <button type="submit" class="pj-lightbox__btn pj-lightbox__close">Cerrar ✕</button>
+            </form>
+          </div>
+        </header>
+        <figure class="pj-lightbox__stage">
+          <img data-lightbox-img alt="" />
+          <figcaption data-lightbox-caption-el></figcaption>
+        </figure>
+      </div>
+    </dialog>
+  )
+}

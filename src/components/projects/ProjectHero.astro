@@ -1,0 +1,153 @@
+---
+import type { Project, ProjectTemplate } from "../../data/projects";
+import { getProjectHref } from "../../utils/project-routing";
+
+interface Props {
+  project: Project;
+  template: ProjectTemplate;
+  embedded?: boolean;
+}
+
+const { project, template, embedded = false } = Astro.props;
+const routeDisplay = getProjectHref(project);
+const heroTagline = project.tagline || project.desc;
+const metaRows = [
+  { label: "Periodo", value: project.period },
+  { label: "Categoría", value: project.category },
+  project.role ? { label: "Rol", value: project.role } : null,
+  project.client ? { label: "Cliente", value: project.client } : null,
+  !project.role && !project.client && project.level ? { label: "Enfoque", value: project.level } : null,
+].filter(Boolean) as { label: string; value: string }[];
+---
+
+<section
+  class={`pj-hero pj-hero--${template}`}
+  aria-labelledby={embedded ? undefined : "project-hero-title"}
+>
+  <div class="pj-container pj-hero__container">
+    <div class="pj-wf-box pj-hero__artboard">
+      <div class="pj-wf-outline" aria-hidden="true"></div>
+      <span class="pj-wf-tag" aria-hidden="true">&lt;section id="proyecto" data-template="{template}"&gt;</span>
+      <span class="pj-corner pj-corner--tl" aria-hidden="true"></span>
+      <span class="pj-corner pj-corner--tr" aria-hidden="true"></span>
+      <span class="pj-corner pj-corner--bl" aria-hidden="true"></span>
+      <span class="pj-corner pj-corner--br" aria-hidden="true"></span>
+
+      <div class="pj-dim-bar" aria-hidden="true" data-hero-anim>
+        <span>ROUTE · jonadavrivera.com{routeDisplay}</span>
+        <span>TEMPLATE: {template.toUpperCase()} · {project.period || "PROD"}</span>
+      </div>
+
+      {
+        template === "blueprint" && (
+          <div class="pj-blueprint-bar" data-hero-anim>
+            <div class="pj-dots" aria-hidden="true">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <code>~/portafolio{routeDisplay} --template=blueprint --status=live</code>
+            <span class="pj-status-dot">
+              <span aria-hidden="true"></span>
+              {project.index || "01"} · SPEC
+            </span>
+          </div>
+        )
+      }
+
+      <div class="pj-hero__layout">
+        <div class="pj-hero__copy">
+          <div class="pj-hero__eyebrow" data-hero-anim>
+            <span class="pj-kicker-inline">// {project.index || "01"} · {(project.category || "PROYECTO").toUpperCase()}</span>
+            {project.level && <span class="pj-eyebrow-note">{project.level}</span>}
+          </div>
+
+          {
+            embedded ? (
+              <h2 class="pj-hero__title" data-hero-anim>{project.title}</h2>
+            ) : (
+              <h1 id="project-hero-title" class="pj-hero__title" data-hero-anim>{project.title}</h1>
+            )
+          }
+
+          {
+            heroTagline && (
+              <p class="pj-hero__tagline" data-hero-anim>
+                {heroTagline}
+              </p>
+            )
+          }
+
+          <div class="pj-hero__actions" data-hero-anim>
+            {
+              project.links.map((link, idx) => (
+                <a
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class:list={["pj-btn", idx === 0 ? "pj-btn--primary" : "pj-btn--ghost"]}
+                >
+                  <span>{link.label}</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              ))
+            }
+            <a href="#trayectoria" class="pj-btn pj-btn--subtle" data-pj-anchor>
+              <span>Ver trayectoria</span>
+              <span aria-hidden="true">↓</span>
+            </a>
+          </div>
+
+          {
+            metaRows.length > 0 && (
+              <dl class="pj-meta-grid" data-hero-anim>
+                {metaRows.map((item) => (
+                  <div class="pj-meta-item">
+                    <dt>{item.label}</dt>
+                    <dd>{item.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )
+          }
+        </div>
+
+        {
+          project.image && (
+            <figure class="pj-hero__visual pj-wf-box" data-hero-visual>
+              <span class="pj-wf-tag" aria-hidden="true">&lt;figure class="preview-stage"&gt;</span>
+              <div class="pj-hero__frame">
+                <div class="pj-frame-chrome" aria-hidden="true">
+                  <div class="pj-dots">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                  </div>
+                  <span>{routeDisplay}</span>
+                  <span>{project.filter?.toUpperCase() || "APP"}</span>
+                </div>
+                <div class="pj-hero__media">
+                  <img
+                    src={project.image}
+                    alt={project.imageAlt || project.title}
+                    fetchpriority={embedded ? undefined : "high"}
+                    loading={embedded ? "lazy" : undefined}
+                    decoding="async"
+                    data-lightbox-src={project.image}
+                    data-lightbox-alt={project.imageAlt || project.title}
+                    data-lightbox-caption={project.imageCaption || ""}
+                  />
+                </div>
+              </div>
+              {
+                project.imageCaption && (
+                  <figcaption class="pj-hero__caption">{project.imageCaption}</figcaption>
+                )
+              }
+            </figure>
+          )
+        }
+      </div>
+    </div>
+  </div>
+</section>

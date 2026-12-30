@@ -1,9 +1,21 @@
 ---
 import { contactNav, navItems, socialLinks } from "../../data/navigation";
 import NavIcon from "./NavIcon.astro";
+
+interface Props {
+  standalone?: boolean;
+  currentRoute?: string;
+}
+
+const { standalone = false, currentRoute = "portfolio" } = Astro.props;
 ---
 
-<nav aria-label="Main navigation" class="term-nav">
+<nav
+  aria-label="Main navigation"
+  class="term-nav"
+  data-nav-mode={standalone ? "standalone" : "home"}
+  data-default-route={currentRoute}
+>
   <div class="term-backdrop" aria-hidden="true"></div>
 
   <div class="term-shell">
@@ -14,8 +26,8 @@ import NavIcon from "./NavIcon.astro";
           <span class="term-dot term-dot--yellow"></span>
           <span class="term-dot term-dot--green"></span>
         </span>
-        <a href="/" class="term-path" tabindex="-1" data-route="portfolio">
-          <span class="term-path__prompt">~/</span><span class="term-path__route">portfolio</span><span class="term-cursor" aria-hidden="true"></span>
+        <a href="/" class="term-path" tabindex="-1" data-route={currentRoute}>
+          <span class="term-path__prompt">~/</span><span class="term-path__route">{currentRoute}</span><span class="term-cursor" aria-hidden="true"></span>
         </a>
       </div>
 
@@ -45,9 +57,30 @@ import NavIcon from "./NavIcon.astro";
 
         <ul class="term-list" role="menu" data-lenis-prevent>
           {
+            standalone && (
+              <li class="term-item" role="none">
+                <a href="/proyectos" class="term-link" role="menuitem" data-route="proyectos">
+                  <span class="term-thumb term-thumb--blue">
+                    <NavIcon name="projects" />
+                  </span>
+                  <span class="term-link__info">
+                    <span class="term-link__title">Catálogo de Proyectos</span>
+                    <span class="term-link__meta">/proyectos · all case-studies</span>
+                  </span>
+                  <span class="term-link__action" aria-hidden="true">↵</span>
+                </a>
+              </li>
+            )
+          }
+          {
             navItems.map((item) => (
               <li class="term-item" role="none">
-                <a href={item.href} class="term-link" role="menuitem" data-route={item.route}>
+                <a
+                  href={standalone ? `/${item.href}` : item.href}
+                  class="term-link"
+                  role="menuitem"
+                  data-route={item.route}
+                >
                   <span class={`term-thumb term-thumb--${item.thumb}`}>
                     <NavIcon name={item.icon} />
                   </span>

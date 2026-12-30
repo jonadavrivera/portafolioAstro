@@ -141,6 +141,28 @@ function linkUrl(value, label) {
   fail(`${label}: enlace no válido. Usa una URL http(s), mailto:, tel: o una ruta local.`);
 }
 
+function hexColor(value, label) {
+  string(value, label, true);
+  if (!/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value.trim())) {
+    fail(`${label}: usa un color hexadecimal válido (por ejemplo #38bdf8).`);
+  }
+}
+
+function projectSlugFrom(project) {
+  const raw = String(project.route || project.id || "")
+    .trim()
+    .replace(/^\/+/, "")
+    .replace(/^proyectos\/+/i, "")
+    .replace(/\/+$/, "");
+  const clean = raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return clean || project.id || "proyecto";
+}
+
 function validate(data) {
   object(data, "Contenido");
   const projects = array(data.projects, "Proyectos");
@@ -199,6 +221,76 @@ function validate(data) {
         fail(`${label} · ${key}: se esperaba un valor booleano.`);
       }
     }
+    if (project.template !== undefined) {
+      string(project.template, `${label} · plantilla`, true);
+      if (!["editorial", "showcase", "blueprint", "immersive"].includes(project.template)) {
+        fail(`${label}: plantilla no válida. Usa editorial, showcase, blueprint o immersive.`);
+      }
+    }
+    if (project.theme !== undefined) {
+      object(project.theme, `${label} · colores`);
+      for (const key of ["bg", "surface", "accent", "accentSecondary", "text", "muted"]) {
+        hexColor(project.theme[key], `${label} · color ${key}`);
+      }
+    }
+    for (const key of ["tagline", "role", "client"]) {
+      if (project[key] !== undefined) string(project[key], `${label} · ${key}`);
+    }
+    if (project.summary !== undefined) {
+      object(project.summary, `${label} · resumen`);
+      for (const key of ["challenge", "solution", "impact"]) {
+        if (project.summary[key] !== undefined) {
+          string(project.summary[key], `${label} · resumen · ${key}`);
+        }
+      }
+    }
+    if (project.metrics !== undefined) {
+      array(project.metrics, `${label} · métricas`).forEach((metric, index) => {
+        const mLabel = `${label} · métrica ${index + 1}`;
+        object(metric, mLabel);
+        string(metric.value ?? "", `${mLabel} · valor`);
+        string(metric.label ?? "", `${mLabel} · etiqueta`);
+        if (metric.detail !== undefined) string(metric.detail, `${mLabel} · detalle`);
+      });
+    }
+    if (project.journey !== undefined) {
+      const steps = array(project.journey, `${label} · trayectoria`);
+      steps.forEach((step, index) => {
+        const sLabel = `${label} · paso ${index + 1}`;
+        object(step, sLabel);
+        string(step.id, `${sLabel} · id`, true);
+        string(step.phase ?? "", `${sLabel} · fase`);
+        string(step.title ?? "", `${sLabel} · título`);
+        if (step.period !== undefined) string(step.period, `${sLabel} · periodo`);
+        string(step.description ?? "", `${sLabel} · descripción`);
+        if (step.deliverables !== undefined) {
+          array(step.deliverables, `${sLabel} · entregables`).forEach((item) =>
+            string(item, `${sLabel} · entregable`),
+          );
+        }
+        if (step.image !== undefined) imageUrl(step.image, `${sLabel} · imagen`);
+        if (step.imageAlt !== undefined) string(step.imageAlt, `${sLabel} · texto alternativo`);
+      });
+      unique(steps, "id", `${label} · trayectoria`);
+    }
+    if (project.techDetails !== undefined) {
+      array(project.techDetails, `${label} · detalle de tecnologías`).forEach((item, index) => {
+        const tLabel = `${label} · tecnología ${index + 1}`;
+        object(item, tLabel);
+        string(item.name ?? "", `${tLabel} · nombre`);
+        string(item.role ?? "", `${tLabel} · rol`);
+      });
+    }
+    if (project.seo !== undefined) {
+      object(project.seo, `${label} · SEO`);
+      if (project.seo.title !== undefined) string(project.seo.title, `${label} · SEO · título`);
+      if (project.seo.description !== undefined) string(project.seo.description, `${label} · SEO · descripción`);
+      if (project.seo.keywords !== undefined) {
+        array(project.seo.keywords, `${label} · SEO · palabras clave`).forEach((kw) =>
+          string(kw, `${label} · SEO · palabra clave`),
+        );
+      }
+    }
     if (project.caseStudy !== undefined) {
       const blocks = array(project.caseStudy, `${label} · historia`);
       blocks.forEach((block, index) => {
@@ -208,6 +300,10 @@ function validate(data) {
         switch (block.type) {
           case "heading":
           case "paragraph":
+            string(block.text, blockLabel);
+            break;
+          case "callout":
+            if (block.title !== undefined) string(block.title, `${blockLabel} · título`);
             string(block.text, blockLabel);
             break;
           case "image":
@@ -228,6 +324,14 @@ function validate(data) {
   });
   unique(projects, "id", "Proyectos");
   unique(projects, "route", "Proyectos");
+  const seenSlugs = new Set();
+  for (const project of projects) {
+    const slug = projectSlugFrom(project);
+    if (seenSlugs.has(slug)) {
+      fail(`Proyectos: la ruta pública "/proyectos/${slug}" está duplicada.`);
+    }
+    seenSlugs.add(slug);
+  }
 
   techGroups.forEach((group, i) => {
     object(group, `Grupo ${i + 1}`);

@@ -1,0 +1,125 @@
+---
+import ProjectLayout from "../../layouts/ProjectLayout.astro";
+import ProjectHero from "../../components/projects/ProjectHero.astro";
+import ProjectLandingContent from "../../components/projects/ProjectLandingContent.astro";
+import { projects, type Project } from "../../data/projects";
+import {
+  SITE_URL,
+  getProjectHref,
+  getProjectSlug,
+  getProjectTemplate,
+  resolveProjectTheme,
+} from "../../utils/project-routing";
+
+export function getStaticPaths() {
+  const ordered = [
+    ...projects.filter((project) => project.featured !== false),
+    ...projects.filter((project) => project.featured === false),
+  ];
+
+  return ordered.map((project, index) => ({
+    params: { slug: getProjectSlug(project) },
+    props: {
+      project,
+      allProjects: ordered,
+      prevProject: ordered.length > 1 ? ordered[(index - 1 + ordered.length) % ordered.length] : undefined,
+      nextProject: ordered.length > 1 ? ordered[(index + 1) % ordered.length] : undefined,
+    },
+  }));
+}
+
+interface Props {
+  project: Project;
+  allProjects: Project[];
+  prevProject?: Project;
+  nextProject?: Project;
+}
+
+const { project, allProjects, prevProject, nextProject } = Astro.props;
+const template = getProjectTemplate(project);
+const theme = resolveProjectTheme(project);
+const canonicalPath = getProjectHref(project);
+const base = Astro.site?.toString().replace(/\/$/, "") || SITE_URL;
+
+const seoTitle =
+  project.seo?.title?.trim() || `${project.title} — Caso de Estudio | Jonathan Rivera`;
+const seoDescription =
+  project.seo?.description?.trim() ||
+  project.tagline?.trim() ||
+  project.desc ||
+  project.text ||
+  `Caso de estudio técnico de ${project.title}, desarrollado por Jonathan Rivera.`;
+const seoKeywords =
+  project.seo?.keywords?.length
+    ? project.seo.keywords
+    : [...project.stack, project.category, "Jonathan Rivera", "Portafolio"].filter(Boolean);
+
+const sectionNav = [
+  (project.summary?.challenge || project.summary?.solution || project.summary?.impact || project.learn || project.descHtml || project.desc)
+    ? { id: "resumen", label: "Resumen" }
+    : null,
+  project.journey?.length ? { id: "trayectoria", label: "Trayectoria" } : null,
+  (project.stack.length || project.techDetails?.length)
+    ? { id: "tecnologias", label: "Tecnologías" }
+    : null,
+  project.gallery?.some((g) => g.src) ? { id: "galeria", label: "Galería" } : null,
+  project.caseStudy?.length ? { id: "historia", label: "Historia" } : null,
+].filter(Boolean) as { id: string; label: string }[];
+
+const absoluteImage = project.image
+  ? /^https?:\/\//i.test(project.image)
+    ? project.image
+    : `${base}${project.image.startsWith("/") ? project.image : `/${project.image}`}`
+  : undefined;
+
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "CreativeWork",
+    name: project.title,
+    headline: seoTitle,
+    description: seoDescription,
+    url: `${base}${canonicalPath}`,
+    inLanguage: "es",
+    ...(absoluteImage ? { image: absoluteImage } : {}),
+    author: {
+      "@type": "Person",
+      name: "Jonathan Rivera",
+      url: base,
+    },
+    keywords: seoKeywords.join(", "),
+    genre: project.category,
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Inicio", item: `${base}/` },
+      { "@type": "ListItem", position: 2, name: "Proyectos", item: `${base}/proyectos` },
+      { "@type": "ListItem", position: 3, name: project.title, item: `${base}${canonicalPath}` },
+    ],
+  },
+];
+---
+
+<ProjectLayout
+  title={seoTitle}
+  description={seoDescription}
+  canonicalPath={canonicalPath}
+  ogImage={project.image}
+  keywords={seoKeywords}
+  jsonLd={jsonLd}
+  project={project}
+  allProjects={allProjects}
+  template={template}
+  theme={theme}
+  sectionNav={sectionNav}
+>
+  <ProjectHero project={project} template={template} />
+  <ProjectLandingContent
+    project={project}
+    template={template}
+    prevProject={prevProject}
+    nextProject={nextProject}
+  />
+</ProjectLayout>

@@ -1,123 +1,195 @@
 ---
+import "../../styles/project-landing.css";
 import { projects } from "../../data/projects";
-import { sanitizeDescription } from "../../utils/rich-description.mjs";
-import TechChip from "./TechChip.astro";
+import ProjectHero from "../projects/ProjectHero.astro";
+import ProjectLandingContent from "../projects/ProjectLandingContent.astro";
+import {
+  getContrastingHex,
+  getProjectHref,
+  getProjectSlug,
+  getProjectTemplate,
+  isLightColor,
+  resolveProjectTheme,
+} from "../../utils/project-routing";
 
 const ordered = [
   ...projects.filter((project) => project.featured !== false),
   ...projects.filter((project) => project.featured === false),
 ];
 const current = ordered[0];
-const featuredCount = projects.filter((project) => project.featured !== false).length;
-const total = String(featuredCount || ordered.length).padStart(2, "0");
-const currentGallery = (current.gallery ?? []).filter((item) => item.src);
-const currentStacked =
-  currentGallery.length > 0 ||
-  Boolean(current.imageCaption) ||
-  currentGallery.some((item) => item.caption);
+const totalPad = String(ordered.length).padStart(2, "0");
 ---
-{current && (
-<>
 
-<div id="project-case" class="project-case" hidden>
-  <div class="project-case__window" role="dialog" aria-modal="true" aria-labelledby="project-case-title">
-    <header class="project-case__chrome">
-      <span class="experience-doc__dots" aria-hidden="true"></span>
-      <p class="project-case__route font-fira">
-        <span>jonadavrivera.com/proyectos</span>
-        <span id="project-case-route">{current.route}</span>
-      </p>
-      <button type="button" id="project-case-close" class="project-case__close font-fira">Cerrar</button>
-    </header>
-
-    <div class="project-case__body">
-      <div class="project-case__copy">
-        <p class="project-case__kicker font-fira">// Ficha completa</p>
-        <p class="project-case__meta font-fira">
-          <span id="project-case-index">{`01 / ${total}`}</span>
-          <span id="project-case-period">{current.period}</span>
-        </p>
-        <h3 id="project-case-title" class="project-case__title font-fira">{current.title}</h3>
-        <p class="project-case__category font-fira">
-          <span id="project-case-category">{current.category}</span>
-          <span id="project-case-level">{current.level}</span>
-        </p>
-        <p id="project-case-desc" class="project-case__desc font-fira" hidden={current.descHtml !== undefined}>{current.desc}</p>
-        <p id="project-case-learn" class="project-case__learn font-fira">{current.learn}</p>
-        <ul id="project-case-stack" class="project-case__stack font-fira" aria-label="Tecnologías del proyecto">
-          {current.stack.map((item) => <TechChip name={item} />)}
-        </ul>
-        <div id="project-case-links" class="project-case__links">
-          {
-            current.links.map((link) => (
-              <a class="project-detail__link font-fira" href={link.href} target="_blank" rel="noopener noreferrer">
-                {link.label}
-              </a>
-            ))
-          }
-        </div>
-      </div>
-
+{
+  current && (
+    <div id="project-case" class="project-case is-landing-modal" data-lenis-prevent hidden>
       <div
-        class:list={["project-case__media", { "has-gallery": currentStacked }]}
-        id="project-case-gallery"
+        class="project-case__window project-case__window--landing"
+        role="dialog"
+        aria-modal="true"
+        aria-label={current.title}
+        id="project-case-dialog"
+        data-lenis-prevent
       >
-        <figure class="project-case__shot">
-          <img id="project-case-image" src={current.image || undefined} alt={current.imageAlt} hidden={!current.image} />
-          {current.imageCaption && <figcaption class="font-fira">{current.imageCaption}</figcaption>}
-        </figure>
+        <header class="project-case__chrome">
+          <span class="experience-doc__dots" aria-hidden="true"></span>
+          <p class="project-case__route font-fira">
+            <span>jonadavrivera.com</span>
+            <span id="project-case-route">{getProjectHref(current)}</span>
+          </p>
+          <div class="project-case__chrome-actions">
+            {
+              ordered.length > 1 && (
+                <div class="project-case__nav-group" role="group" aria-label="Cambiar de proyecto">
+                  <button
+                    type="button"
+                    id="project-case-prev"
+                    class="project-case__nav-btn font-fira"
+                    aria-label="Proyecto anterior"
+                    title="Proyecto anterior"
+                  >
+                    ←
+                  </button>
+                  <span id="project-case-counter" class="project-case__counter font-fira">
+                    {`01 / ${totalPad}`}
+                  </span>
+                  <button
+                    type="button"
+                    id="project-case-next"
+                    class="project-case__nav-btn font-fira"
+                    aria-label="Siguiente proyecto"
+                    title="Siguiente proyecto"
+                  >
+                    →
+                  </button>
+                </div>
+              )
+            }
+            <a
+              id="project-case-open-full"
+              class="project-case__open-full font-fira"
+              href={getProjectHref(current)}
+              title="Abrir en página completa"
+            >
+              <span>Abrir página</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            <button type="button" id="project-case-close" class="project-case__close font-fira">
+              <span aria-hidden="true">✕</span>
+              <span>Cerrar</span>
+              <kbd class="project-case__close-kbd" aria-hidden="true">ESC</kbd>
+            </button>
+          </div>
+        </header>
+
         {
-          currentGallery.map((item) => (
-            <figure class="project-case__shot">
-              <img src={item.src} alt={item.alt || current.imageAlt} loading="lazy" decoding="async" />
-              {item.caption && <figcaption class="font-fira">{item.caption}</figcaption>}
-            </figure>
-          ))
+          ordered.length > 1 && (
+            <nav class="project-case__switcher" aria-label="Explorar otros proyectos">
+              <span class="project-case__switcher-label font-fira">// PROYECTOS:</span>
+              {ordered.map((project, index) => (
+                <button
+                  type="button"
+                  class:list={["project-case__pill", "font-fira", { "is-active": index === 0 }]}
+                  data-modal-switch={project.id}
+                  aria-pressed={index === 0 ? "true" : "false"}
+                >
+                  <span class="project-case__pill-index">{String(index + 1).padStart(2, "0")}</span>
+                  <span>{project.shortTitle || project.title}</span>
+                </button>
+              ))}
+            </nav>
+          )
+        }
+
+        <div id="project-case-landing-scroll" class="project-case__landing-scroll" data-lenis-prevent>
+          <div id="project-case-landing-mount"></div>
+        </div>
+
+        {
+          ordered.map((project, index) => {
+            const template = getProjectTemplate(project);
+            const theme = resolveProjectTheme(project);
+            const lightBg = isLightColor(theme.bg);
+            const onAccent = getContrastingHex(theme.accent);
+            const onAccentSecondary = getContrastingHex(theme.accentSecondary);
+            const href = getProjectHref(project);
+            const slug = getProjectSlug(project);
+            const prevProject =
+              ordered.length > 1 ? ordered[(index - 1 + ordered.length) % ordered.length] : undefined;
+            const nextProject =
+              ordered.length > 1 ? ordered[(index + 1) % ordered.length] : undefined;
+            const themeVars = [
+              `--pj-bg:${theme.bg}`,
+              `--pj-surface:${theme.surface}`,
+              `--pj-accent:${theme.accent}`,
+              `--pj-accent-2:${theme.accentSecondary}`,
+              `--pj-text:${theme.text}`,
+              `--pj-muted:${theme.muted}`,
+              `--pj-on-accent:${onAccent}`,
+              `--pj-on-accent-2:${onAccentSecondary}`,
+            ].join(";");
+
+            return (
+              <template
+                data-project-landing={project.id}
+                data-project-href={href}
+                data-project-title={project.title}
+                data-project-index={index}
+                data-project-prev={prevProject?.id || ""}
+                data-project-next={nextProject?.id || ""}
+              >
+                <div
+                  class="pj-scope is-embedded"
+                  data-project-scope
+                  data-template={template}
+                  data-theme-mode={lightBg ? "light" : "dark"}
+                  data-project-slug={slug}
+                  style={themeVars}
+                >
+                  <div class="pj-atmosphere" aria-hidden="true">
+                    <div class="pj-atmosphere__glow pj-atmosphere__glow--top"></div>
+                    <div class="pj-atmosphere__glow pj-atmosphere__glow--bottom"></div>
+                    <div class="pj-atmosphere__rings"></div>
+                    <div class="pj-atmosphere__grid"></div>
+                    <div class="pj-atmosphere__grid-lit"></div>
+                    <div class="pj-atmosphere__spotlight" data-grid-spotlight></div>
+                  </div>
+                  <div class="pj-ruler-x" aria-hidden="true"></div>
+                  <div class="pj-ruler-y" aria-hidden="true"></div>
+
+                  <ProjectHero project={project} template={template} embedded />
+                  <ProjectLandingContent
+                    project={project}
+                    template={template}
+                    prevProject={prevProject}
+                    nextProject={nextProject}
+                    embedded
+                  />
+                </div>
+              </template>
+            );
+          })
         }
       </div>
+
+      <dialog id="pj-modal-lightbox" class="pj-lightbox" aria-label="Vista ampliada de imagen" closedby="any">
+        <div class="pj-lightbox__shell">
+          <header class="pj-lightbox__bar">
+            <span class="pj-lightbox__counter" data-lightbox-counter></span>
+            <div class="pj-lightbox__controls">
+              <button type="button" class="pj-lightbox__btn" data-lightbox-prev aria-label="Imagen anterior">←</button>
+              <button type="button" class="pj-lightbox__btn" data-lightbox-next aria-label="Imagen siguiente">→</button>
+              <form method="dialog">
+                <button type="submit" class="pj-lightbox__btn pj-lightbox__close">Cerrar ✕</button>
+              </form>
+            </div>
+          </header>
+          <figure class="pj-lightbox__stage">
+            <img data-lightbox-img alt="" />
+            <figcaption data-lightbox-caption-el></figcaption>
+          </figure>
+        </div>
+      </dialog>
     </div>
-
-    <section id="project-case-rich" class="project-case__rich font-fira" aria-label="Descripción del proyecto" hidden={current.descHtml === undefined}>
-      {current.descHtml !== undefined && <Fragment set:html={sanitizeDescription(current.descHtml)} />}
-    </section>
-    {
-      ordered.map((project) =>
-        project.descHtml !== undefined ? (
-          <template data-rich-description={project.id}>
-            <Fragment set:html={sanitizeDescription(project.descHtml)} />
-          </template>
-        ) : null,
-      )
-    }
-
-    <section id="project-case-story" class="project-case__story font-fira" aria-label="Historia del proyecto" hidden></section>
-    {
-      ordered.map((project) =>
-        project.caseStudy?.length ? (
-          <template data-case-study={project.id}>
-            {project.caseStudy.map((block) => (
-              <>
-                {block.type === "heading" && <h2>{block.text}</h2>}
-                {block.type === "paragraph" && <p>{block.text}</p>}
-                {block.type === "image" && block.src && (
-                  <figure>
-                    <img src={block.src} alt={block.alt} loading="lazy" decoding="async" />
-                    {block.caption && <figcaption>{block.caption}</figcaption>}
-                  </figure>
-                )}
-                {block.type === "code" && (
-                  <div class="project-case__code">
-                    {block.language && <div class="project-case__language">{block.language}</div>}
-                    <pre><code class={`language-${block.language}`}>{block.code}</code></pre>
-                  </div>
-                )}
-              </>
-            ))}
-          </template>
-        ) : null,
-      )
-    }
-  </div>
-</div>
-</>
-)}
+  )
+}
