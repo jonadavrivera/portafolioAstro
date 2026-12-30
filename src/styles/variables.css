@@ -11,12 +11,12 @@
   --font-display: "Fira Code", "Fira", Georgia, serif;
   --font-body: "Fira Code", "Fira", ui-monospace, monospace;
   --font-ui: "Fira Code", "Fira", ui-monospace, monospace;
-  --type-kicker: 0.9rem;
+  --type-kicker: 1rem;
   --type-section: clamp(1.92rem, 3.4vw, 2.7rem);
   --type-card: clamp(1.38rem, 2.05vw, 1.72rem);
-  --type-lead: 1.18rem;
-  --type-body: 1.1rem;
-  --type-meta: 0.88rem;
-  --type-small: 0.84rem;
+  --type-lead: 1rem;
+  --type-body: 1rem;
+  --type-meta: 1rem;
+  --type-small: 1rem;
   --leading-body: 1.68;
 }

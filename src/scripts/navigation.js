@@ -51,12 +51,14 @@ function scrollMacTo(selector) {
   const macBody = document.getElementById("mac-body");
   if (!macBody) return;
 
+  window.__aboutBuilder?.cancelWheelSmooth?.();
+
   if (selector === "#sobre-mi" || selector === "#inicio") {
     if (gsap && ScrollToPlugin) {
       gsap.registerPlugin(ScrollToPlugin);
       gsap.to(macBody, {
-        duration: 0.7,
-        ease: "power2.out",
+        duration: 0.95,
+        ease: "power3.inOut",
         scrollTo: { y: 0, autoKill: true },
       });
     } else {
@@ -75,8 +77,8 @@ function scrollMacTo(selector) {
   if (gsap && ScrollToPlugin) {
     gsap.registerPlugin(ScrollToPlugin);
     gsap.to(macBody, {
-      duration: 0.7,
-      ease: "power2.out",
+      duration: 0.95,
+      ease: "power3.inOut",
       scrollTo: { y: Math.max(0, nextTop), autoKill: true },
     });
   } else {

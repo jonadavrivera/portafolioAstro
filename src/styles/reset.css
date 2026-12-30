@@ -18,6 +18,10 @@ body {
   overflow-x: hidden;
 }
 
+body {
+  font-size: var(--type-body);
+}
+
 html.lenis,
 html.lenis body {
   height: auto;

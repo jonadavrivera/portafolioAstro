@@ -259,33 +259,111 @@ export function initAboutBuilder() {
     }
   }
 
-  function routeDelta(deltaY) {
+  let wheelTarget = 0;
+  let wheelRaf = 0;
+  let wheelLastTime = 0;
+  let lastAppliedScroll = 0;
+
+  function cancelWheelSmooth() {
+    if (wheelRaf) {
+      cancelAnimationFrame(wheelRaf);
+      wheelRaf = 0;
+    }
+    wheelTarget = macBody.scrollTop;
+    lastAppliedScroll = macBody.scrollTop;
+  }
+
+  function tickWheelSmooth(now) {
+    if (!wheelRaf) return;
+    if (Math.abs(macBody.scrollTop - lastAppliedScroll) > 2) {
+      wheelTarget = macBody.scrollTop;
+      lastAppliedScroll = macBody.scrollTop;
+      wheelRaf = 0;
+      return;
+    }
+
+    const dt = wheelLastTime ? Math.min(0.05, (now - wheelLastTime) / 1000) : 0.016;
+    wheelLastTime = now;
+    const max = Math.max(0, macBody.scrollHeight - macBody.clientHeight);
+    wheelTarget = clamp(wheelTarget, 0, max);
+
+    const diff = wheelTarget - macBody.scrollTop;
+    if (Math.abs(diff) < 0.45) {
+      macBody.scrollTop = wheelTarget;
+      lastAppliedScroll = macBody.scrollTop;
+      wheelRaf = 0;
+      applyPhaseUi(1, readingRatio());
+      return;
+    }
+
+    const factor = 1 - Math.exp(-dt * 12.5);
+    const next = macBody.scrollTop + diff * factor;
+    macBody.scrollTop = next;
+    lastAppliedScroll = macBody.scrollTop;
+    applyPhaseUi(1, readingRatio());
+    wheelRaf = requestAnimationFrame(tickWheelSmooth);
+  }
+
+  function smoothWheelBy(deltaY) {
+    if (reduceMotion) {
+      macBody.scrollTop += deltaY;
+      applyPhaseUi(1, readingRatio());
+      return;
+    }
+    if (!wheelRaf) {
+      wheelTarget = macBody.scrollTop;
+      lastAppliedScroll = macBody.scrollTop;
+      wheelLastTime = 0;
+    }
+    const max = Math.max(0, macBody.scrollHeight - macBody.clientHeight);
+    wheelTarget = clamp(wheelTarget + deltaY, 0, max);
+    if (!wheelRaf) {
+      wheelRaf = requestAnimationFrame(tickWheelSmooth);
+    }
+  }
+
+  function routeDelta(deltaY, isTouch = false) {
     if (!deltaY || !isInteractive()) return false;
 
     const buildP = buildTl.progress();
-    const { hasOverflow, atTop, atBottom } = bodyMetrics();
+    const { max, hasOverflow, atTop, atBottom } = bodyMetrics();
 
     // 1) Construir (solo arriba del body, hacia abajo)
     if (buildP < 1 && deltaY > 0 && atTop) {
+      cancelWheelSmooth();
       setBuildProgress(buildP + deltaY * BUILD_SENSITIVITY);
       return true;
     }
 
     // 2) Scroll interno solo si hay overflow y margen en esa dirección
     if (buildP >= 1 && hasOverflow) {
-      if (deltaY > 0 && !atBottom) {
-        macBody.scrollTop += deltaY;
-        applyPhaseUi(1, readingRatio());
+      const targetAtBottom = wheelRaf ? wheelTarget >= max - 2 && atBottom : atBottom;
+      const targetAtTop = wheelRaf ? wheelTarget <= 2 && atTop : atTop;
+
+      if (deltaY > 0 && !targetAtBottom) {
+        if (isTouch) {
+          cancelWheelSmooth();
+          macBody.scrollTop += deltaY;
+          applyPhaseUi(1, readingRatio());
+        } else {
+          smoothWheelBy(deltaY);
+        }
         return true;
       }
-      if (deltaY < 0 && !atTop) {
-        macBody.scrollTop += deltaY;
-        applyPhaseUi(1, readingRatio());
+      if (deltaY < 0 && !targetAtTop) {
+        if (isTouch) {
+          cancelWheelSmooth();
+          macBody.scrollTop += deltaY;
+          applyPhaseUi(1, readingRatio());
+        } else {
+          smoothWheelBy(deltaY);
+        }
         return true;
       }
     }
 
     // 3) Borde / sin overflow → página (hero). Subir desde arriba siempre vuelve al CORE.
+    cancelWheelSmooth();
     scrollPageBy(deltaY);
     return true;
   }
@@ -336,7 +414,9 @@ export function initAboutBuilder() {
 
     event.preventDefault();
     event.stopPropagation();
-    routeDelta(event.deltaY);
+    const multiplier =
+      event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? macBody.clientHeight : 1;
+    routeDelta(event.deltaY * multiplier, false);
   }
 
   // capture: el body no debe comerse el wheel antes que el broker
@@ -381,7 +461,7 @@ export function initAboutBuilder() {
       touchY = y;
       e.preventDefault();
       if (scrollProjectCase(e.target, delta)) return;
-      routeDelta(delta);
+      routeDelta(delta, true);
     },
     { passive: false, capture: true }
   );
@@ -526,11 +606,12 @@ export function initAboutBuilder() {
   }
 
   function kill() {
+    cancelWheelSmooth();
     macWindow.removeEventListener("wheel", onWheel, { capture: true });
     interactiveObserver.disconnect();
     killTeardown();
     buildTl.kill();
   }
 
-  return { refresh, kill, timeline: buildTl, setBuildProgress };
+  return { refresh, kill, timeline: buildTl, setBuildProgress, cancelWheelSmooth };
 }

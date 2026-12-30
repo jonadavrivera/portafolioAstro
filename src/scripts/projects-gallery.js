@@ -239,9 +239,11 @@ export function initProjectsGallery() {
   let detail = document.getElementById("project-detail");
   const cards = Array.from(document.querySelectorAll(".project-pass"));
   const remainingCards = Array.from(document.querySelectorAll(".remaining-project"));
-  const filters = Array.from(document.querySelectorAll(".projects-ascent__filter"));
   const allToggle = document.getElementById("projects-all-toggle");
   const allPanel = document.getElementById("projects-all-panel");
+  const filters = allPanel
+    ? Array.from(allPanel.querySelectorAll(".projects-ascent__filter"))
+    : [];
   const allEmpty = document.querySelector("[data-projects-empty]");
   let activeFilter = "todos";
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -306,6 +308,37 @@ export function initProjectsGallery() {
   };
   let caseOpen = false;
   let caseTl = null;
+  let panelTl = null;
+  let scrollTween = null;
+
+  function smoothScrollMacTo(targetTop, duration = 0.92) {
+    const max = Math.max(0, macBody.scrollHeight - macBody.clientHeight);
+    const clamped = Math.max(0, Math.min(max, targetTop));
+    window.__aboutBuilder?.cancelWheelSmooth?.();
+    if (scrollTween) {
+      scrollTween.kill();
+      scrollTween = null;
+    }
+    if (!gsap || reduceMotion || Math.abs(clamped - macBody.scrollTop) < 2) {
+      macBody.scrollTop = clamped;
+      macBody.dispatchEvent(new Event("scroll"));
+      if (ScrollTrigger) ScrollTrigger.update();
+      return;
+    }
+    scrollTween = gsap.to(macBody, {
+      scrollTop: clamped,
+      duration,
+      ease: "power2.inOut",
+      overwrite: "auto",
+      onUpdate: () => {
+        macBody.dispatchEvent(new Event("scroll"));
+        if (ScrollTrigger) ScrollTrigger.update();
+      },
+      onComplete: () => {
+        scrollTween = null;
+      },
+    });
+  }
   let caseTrigger = null;
 
   function isMobile() {
@@ -736,30 +769,11 @@ export function initProjectsGallery() {
     if (index < 0 || !trigger) return;
     const progress = list.length <= 1 ? 0 : index / (list.length - 1);
     const top = trigger.start + (trigger.end - trigger.start) * progress;
-    const start = macBody.scrollTop;
-    const dist = top - start;
-    if (reduceMotion || Math.abs(dist) < 2) {
-      macBody.scrollTop = top;
-      macBody.dispatchEvent(new Event("scroll"));
-      if (ScrollTrigger) ScrollTrigger.update();
-      return;
-    }
-
-    const duration = 520;
-    const t0 = performance.now();
-    function step() {
-      const t = Math.min(1, (performance.now() - t0) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      macBody.scrollTop = start + dist * eased;
-      macBody.dispatchEvent(new Event("scroll"));
-      if (ScrollTrigger) ScrollTrigger.update();
-      if (t < 1) window.setTimeout(step, 16);
-    }
-    step();
+    smoothScrollMacTo(top, 0.78);
   }
 
   function scrollOffset() {
-    return window.innerWidth < 900 ? 78 : 24;
+    return window.innerWidth < 900 ? 78 : 28;
   }
 
   function anchorTop(anchor) {
@@ -767,65 +781,285 @@ export function initProjectsGallery() {
     return anchor.getBoundingClientRect().top - macBody.getBoundingClientRect().top;
   }
 
-  function restoreAnchor(anchor, viewportTop) {
-    if (!anchor) return;
-    const delta = anchorTop(anchor) - viewportTop;
-    if (Math.abs(delta) < 1) return;
-    macBody.scrollTop += delta;
-    macBody.dispatchEvent(new Event("scroll"));
-    if (ScrollTrigger) ScrollTrigger.update();
-  }
+  function applyFilter(filter) {
+    const nextFilter = filter || "todos";
+    if (nextFilter === activeFilter && allPanel && !allPanel.hidden) return;
 
-  function scrollAnchorIntoView(anchor) {
-    if (!anchor) return;
-    const top = macBody.scrollTop + anchorTop(anchor) - scrollOffset();
-    macBody.scrollTop = Math.max(0, top);
-    macBody.dispatchEvent(new Event("scroll"));
-    if (ScrollTrigger) ScrollTrigger.update();
-  }
+    const panelOpen = Boolean(allPanel && !allPanel.hidden);
+    const prevPanelHeight = panelOpen ? allPanel.offsetHeight : 0;
 
-  function applyFilter(filter, anchor = null) {
-    const viewportTop = anchor ? anchorTop(anchor) : null;
-    activeFilter = filter || "todos";
+    activeFilter = nextFilter;
     filters.forEach((button) => {
       const active = button.dataset.filter === activeFilter;
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-selected", active ? "true" : "false");
     });
 
-    cards.forEach((card) => {
-      const show = activeFilter === "todos" || card.dataset.filter === activeFilter;
-      card.classList.toggle("is-hidden", !show);
-    });
-
+    const newlyVisibleRemaining = [];
     let visibleRemaining = 0;
     remainingCards.forEach((card) => {
       const show = activeFilter === "todos" || card.dataset.filter === activeFilter;
       card.hidden = !show;
       card.classList.toggle("is-hidden", !show);
-      if (show) visibleRemaining += 1;
+      if (show) {
+        visibleRemaining += 1;
+        newlyVisibleRemaining.push(card);
+      }
     });
     if (allEmpty) allEmpty.hidden = visibleRemaining > 0;
 
-    const next = visibleCards()[0];
-    currentId = "";
-    if (next) setCurrent(next.dataset.project, false);
-    refreshTrigger();
-    if (anchor && viewportTop != null) restoreAnchor(anchor, viewportTop);
+    if (!panelOpen || !allPanel) return;
+
+    if (!gsap || reduceMotion) {
+      if (ScrollTrigger) ScrollTrigger.refresh();
+      return;
+    }
+
+    if (panelTl) {
+      panelTl.kill();
+      panelTl = null;
+    }
+    window.__aboutBuilder?.cancelWheelSmooth?.();
+
+    const panelInner = allPanel.querySelector(".remaining-projects__panel-inner") || allPanel;
+    gsap.set(allPanel, { height: "auto" });
+    const nextPanelHeight = panelInner.offsetHeight;
+    gsap.set(allPanel, { height: prevPanelHeight, overflow: "hidden" });
+
+    if (nextPanelHeight < prevPanelHeight) {
+      const heightDrop = prevPanelHeight - nextPanelHeight;
+      const maxAfterFilter = Math.max(
+        0,
+        macBody.scrollHeight - heightDrop - macBody.clientHeight
+      );
+      if (macBody.scrollTop > maxAfterFilter) {
+        if (scrollTween) scrollTween.kill();
+        scrollTween = gsap.to(macBody, {
+          scrollTop: maxAfterFilter,
+          duration: 0.72,
+          ease: "power2.inOut",
+          overwrite: "auto",
+          onUpdate: () => {
+            macBody.dispatchEvent(new Event("scroll"));
+          },
+          onComplete: () => {
+            scrollTween = null;
+          },
+        });
+      }
+    }
+
+    panelTl = gsap.timeline({
+      onComplete: () => {
+        gsap.set(allPanel, { height: "auto", overflow: "visible" });
+        if (ScrollTrigger) ScrollTrigger.refresh();
+        panelTl = null;
+      },
+    });
+    panelTl.to(
+      allPanel,
+      {
+        height: nextPanelHeight,
+        duration: 0.72,
+        ease: "power2.inOut",
+        onUpdate: () => {
+          if (ScrollTrigger) ScrollTrigger.update();
+        },
+      },
+      0
+    );
+    if (newlyVisibleRemaining.length) {
+      panelTl.fromTo(
+        newlyVisibleRemaining,
+        { opacity: 0, y: 12 },
+        { opacity: 1, y: 0, duration: 0.54, stagger: 0.045, ease: "power3.out" },
+        0.06
+      );
+    }
   }
 
   function setAllProjectsOpen(open) {
     if (!allPanel || !allToggle) return;
     const catalogSection = allToggle.closest(".remaining-projects");
-    const banner = catalogSection?.querySelector(".remaining-projects__invite-bar");
+    const banner = catalogSection?.querySelector(".remaining-projects__showcase, .remaining-projects__invite-bar");
     const label = allToggle.querySelector("[data-toggle-label]");
-    allPanel.hidden = !open;
+    const deckPillLabel = catalogSection?.querySelector("[data-deck-pill-label]");
+    const panelInner = allPanel.querySelector(".remaining-projects__panel-inner") || allPanel;
+    const filterRow = allPanel.querySelector(".remaining-projects__filters");
+
     allToggle.setAttribute("aria-expanded", open ? "true" : "false");
     if (label) label.textContent = open ? "Ocultar todos los proyectos" : "Ver todos los proyectos";
     else allToggle.textContent = open ? "Ocultar todos los proyectos" : "Ver todos los proyectos";
+    if (deckPillLabel) {
+      deckPillLabel.textContent = open
+        ? "Archivo desplegado · Click para ocultar"
+        : "Click para desplegar archivo";
+    }
     catalogSection?.classList.toggle("is-open", open);
-    refreshTrigger();
-    scrollAnchorIntoView(open ? banner || allPanel : banner || allToggle);
+
+    if (panelTl) {
+      panelTl.kill();
+      panelTl = null;
+    }
+
+    if (!gsap || reduceMotion) {
+      allPanel.hidden = !open;
+      refreshTrigger();
+      return;
+    }
+
+    window.__aboutBuilder?.cancelWheelSmooth?.();
+    const visibleItems = remainingCards.filter(
+      (card) => !card.hidden && !card.classList.contains("is-hidden")
+    );
+    const animTargets = [filterRow, ...visibleItems].filter(Boolean);
+
+    if (open) {
+      const wasHidden = allPanel.hidden;
+      const startHeight = wasHidden ? 0 : allPanel.offsetHeight;
+      const startOpacity = wasHidden ? 0 : Number(gsap.getProperty(allPanel, "opacity")) || 1;
+
+      allPanel.hidden = false;
+      gsap.set(allPanel, { height: "auto", overflow: "hidden" });
+      const endHeight = panelInner.offsetHeight;
+      gsap.set(allPanel, { height: startHeight, opacity: startOpacity });
+
+      if (wasHidden && animTargets.length) {
+        gsap.set(animTargets, { opacity: 0, y: 18 });
+      }
+
+      const panelTopInView = anchorTop(allPanel);
+      const viewH = macBody.clientHeight || window.innerHeight;
+      if (panelTopInView > viewH * 0.68) {
+        const gentleShift = Math.min(endHeight * 0.55, panelTopInView - viewH * 0.46);
+        if (gentleShift > 12) {
+          if (scrollTween) scrollTween.kill();
+          scrollTween = gsap.to(macBody, {
+            scrollTop: macBody.scrollTop + gentleShift,
+            duration: 0.98,
+            ease: "power2.inOut",
+            overwrite: "auto",
+            onUpdate: () => {
+              macBody.dispatchEvent(new Event("scroll"));
+            },
+            onComplete: () => {
+              scrollTween = null;
+            },
+          });
+        }
+      }
+
+      panelTl = gsap.timeline({
+        onComplete: () => {
+          gsap.set(allPanel, { height: "auto", overflow: "visible" });
+          if (ScrollTrigger) ScrollTrigger.refresh();
+          panelTl = null;
+        },
+      });
+
+      panelTl.to(
+        allPanel,
+        {
+          height: endHeight,
+          opacity: 1,
+          duration: 0.98,
+          ease: "power2.inOut",
+          onUpdate: () => {
+            if (ScrollTrigger) ScrollTrigger.update();
+          },
+        },
+        0
+      );
+
+      if (animTargets.length) {
+        panelTl.to(
+          animTargets,
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.78,
+            stagger: 0.06,
+            ease: "power3.out",
+          },
+          0.14
+        );
+      }
+      return;
+    }
+
+    const currentHeight = allPanel.offsetHeight;
+    if (currentHeight <= 0) {
+      allPanel.hidden = true;
+      gsap.set(allPanel, { clearProps: "height,opacity,overflow" });
+      refreshTrigger();
+      return;
+    }
+
+    gsap.set(allPanel, { height: currentHeight, overflow: "hidden" });
+
+    const maxAfterClose = Math.max(0, macBody.scrollHeight - currentHeight - macBody.clientHeight);
+    let targetScroll = Math.min(macBody.scrollTop, maxAfterClose);
+    if (banner && anchorTop(banner) < scrollOffset()) {
+      targetScroll = Math.min(
+        maxAfterClose,
+        Math.max(0, macBody.scrollTop + anchorTop(banner) - scrollOffset())
+      );
+    }
+
+    if (Math.abs(targetScroll - macBody.scrollTop) > 2) {
+      if (scrollTween) scrollTween.kill();
+      scrollTween = gsap.to(macBody, {
+        scrollTop: targetScroll,
+        duration: 0.92,
+        ease: "power2.inOut",
+        overwrite: "auto",
+        onUpdate: () => {
+          macBody.dispatchEvent(new Event("scroll"));
+        },
+        onComplete: () => {
+          scrollTween = null;
+        },
+      });
+    }
+
+    panelTl = gsap.timeline({
+      onComplete: () => {
+        allPanel.hidden = true;
+        gsap.set(allPanel, { clearProps: "height,opacity,overflow" });
+        if (animTargets.length) {
+          gsap.set(animTargets, { clearProps: "opacity,transform" });
+        }
+        if (ScrollTrigger) ScrollTrigger.refresh();
+        panelTl = null;
+      },
+    });
+
+    if (animTargets.length) {
+      panelTl.to(
+        animTargets,
+        {
+          opacity: 0,
+          y: -10,
+          duration: 0.48,
+          ease: "power2.in",
+        },
+        0
+      );
+    }
+
+    panelTl.to(
+      allPanel,
+      {
+        height: 0,
+        opacity: 0,
+        duration: 0.92,
+        ease: "power2.inOut",
+        onUpdate: () => {
+          if (ScrollTrigger) ScrollTrigger.update();
+        },
+      },
+      0
+    );
   }
 
   function move(step) {
@@ -904,11 +1138,27 @@ export function initProjectsGallery() {
   });
   filters.forEach((button) => {
     button.addEventListener("click", () => {
-      applyFilter(button.dataset.filter, button);
+      applyFilter(button.dataset.filter);
     });
   });
   if (allToggle) {
     allToggle.addEventListener("click", () => {
+      setAllProjectsOpen(allToggle.getAttribute("aria-expanded") !== "true");
+    });
+  }
+
+  const showcaseCard = document.querySelector("[data-projects-showcase]");
+  if (showcaseCard) {
+    showcaseCard.addEventListener("pointermove", (event) => {
+      const rect = showcaseCard.getBoundingClientRect();
+      showcaseCard.style.setProperty("--mx", event.clientX - rect.left + "px");
+      showcaseCard.style.setProperty("--my", event.clientY - rect.top + "px");
+    });
+  }
+
+  const previewDeck = document.querySelector("[data-projects-deck]");
+  if (previewDeck && allToggle) {
+    previewDeck.addEventListener("click", () => {
       setAllProjectsOpen(allToggle.getAttribute("aria-expanded") !== "true");
     });
   }
@@ -1016,6 +1266,8 @@ export function initProjectsGallery() {
     kill() {
       if (fallbackId) window.clearTimeout(fallbackId);
       if (caseTl) caseTl.kill();
+      if (panelTl) panelTl.kill();
+      if (scrollTween) scrollTween.kill();
       if (trigger) trigger.kill();
       observer.disconnect();
       sceneBoot.disconnect();

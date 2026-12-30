@@ -9,7 +9,7 @@
   --t-text: #f4f4f6;
   --t-muted: rgba(244, 244, 246, 0.48);
   --t-accent: #22c55e;
-  --t-pill-size: 52px;
+  --t-pill-size: 56px;
   --t-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
   --t-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -102,7 +102,7 @@ html.is-menu-open body {
   display: inline-flex;
   align-items: center;
   font-family: var(--t-mono);
-  font-size: 0.82rem;
+  font-size: 1rem;
   color: var(--t-text);
   text-decoration: none;
   letter-spacing: -0.02em;
@@ -116,7 +116,7 @@ html.is-menu-open body {
 .term-cursor {
   display: inline-block;
   width: 6px;
-  height: 13px;
+  height: 16px;
   margin-left: 3px;
   background: var(--t-accent);
   animation: term-blink 1.05s steps(1) infinite;
@@ -138,7 +138,7 @@ html.is-menu-open body {
 
 .term-kbd {
   font-family: var(--t-mono);
-  font-size: 0.65rem;
+  font-size: 1rem;
   color: var(--t-muted);
   padding: 3px 6px;
   border-radius: 6px;
@@ -224,7 +224,7 @@ html.is-menu-open body {
   align-items: center;
   padding: 4px 8px 10px;
   font-family: var(--t-mono);
-  font-size: 0.68rem;
+  font-size: 1rem;
   letter-spacing: 0.08em;
   color: var(--t-muted);
   border-bottom: 1px solid var(--t-divider);
@@ -331,14 +331,14 @@ html.is-menu-open body {
 
 .term-link__meta {
   font-family: var(--t-mono);
-  font-size: 0.84rem;
+  font-size: 1rem;
   color: var(--t-muted);
 }
 
 .term-link__action {
   margin-left: auto;
   font-family: var(--t-mono);
-  font-size: 0.85rem;
+  font-size: 1rem;
   color: var(--t-accent);
   opacity: 0;
   transform: translateX(-6px);
@@ -367,7 +367,7 @@ html.is-menu-open body {
   background: rgba(255, 255, 255, 0.04);
   color: var(--t-text);
   text-decoration: none;
-  font-size: 0.86rem;
+  font-size: 1rem;
   font-weight: 500;
   letter-spacing: -0.01em;
   transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
@@ -402,7 +402,7 @@ html.is-menu-open body {
   background: #f4f4f6;
   color: #0e0f12;
   text-decoration: none;
-  font-size: 0.94rem;
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.01em;
   cursor: pointer;
@@ -434,7 +434,7 @@ html.is-menu-open body {
 
 .term-cta__cmd {
   font-family: var(--t-mono);
-  font-size: 0.82rem;
+  font-size: 1rem;
   opacity: 0.55;
 }
 
@@ -466,7 +466,7 @@ html.is-menu-open body {
 
   .term-social__btn {
     min-height: 38px;
-    font-size: 0.92rem;
+    font-size: 1rem;
   }
 
   .term-cta {

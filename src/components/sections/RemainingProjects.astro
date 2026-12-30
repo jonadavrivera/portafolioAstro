@@ -13,9 +13,13 @@ interface Props {
 const { projects, standalone = false, catalog = false, restOnly = false } = Astro.props;
 const title = standalone ? "PROYECTOS" : catalog ? "TODOS LOS PROYECTOS" : "MÁS PROYECTOS";
 const count = String(projects.length).padStart(2, "0");
+const showcaseTitle = restOnly
+  ? "Descubre más desarrollos y casos reales"
+  : "Explora el catálogo completo de proyectos";
 const invite = restOnly
-  ? `Hay ${count} proyectos más. Ábrelos, filtra por categoría y entra a cada ficha.`
-  : `Hay ${count} proyectos para ver. Filtra por categoría y entra a la ficha de cada uno.`;
+  ? `Además de la selección destacada, hay ${count} proyectos más listos para filtrar por categoría y revisar a fondo.`
+  : `Navega por las ${count} entregas del portafolio, filtra por tipo de solución y entra a la ficha técnica de cada una.`;
+const deckProjects = projects.filter((project) => Boolean(project.image)).slice(0, 3);
 ---
 
 <section
@@ -50,23 +54,80 @@ const invite = restOnly
 
     {
       catalog && !standalone && (
-        <div class="remaining-projects__invite-bar">
-          <div class="remaining-projects__thumbs" aria-hidden="true">
-            {projects.slice(0, 4).map((project) => (
-              <img src={project.image} alt="" loading="lazy" decoding="async" />
-            ))}
+        <div class="remaining-projects__showcase remaining-projects__invite-bar" data-projects-showcase>
+          <div class="remaining-projects__showcase-bar font-fira" aria-hidden="true">
+            <div class="remaining-projects__showcase-bar-left">
+              <span class="experience-doc__dots"></span>
+              <span class="remaining-projects__showcase-path">~/proyectos/catalogo</span>
+            </div>
+            <span class="remaining-projects__showcase-status">
+              <span class="remaining-projects__pulse"></span>
+              <span>{count} entregas disponibles</span>
+            </span>
           </div>
-          <p class="remaining-projects__invite-bar-copy font-fira">{invite}</p>
-          <button
-            type="button"
-            id="projects-all-toggle"
-            class="remaining-projects__toggle font-fira"
-            aria-expanded="false"
-            aria-controls="projects-all-panel"
-          >
-            <span data-toggle-label>Ver todos los proyectos</span>
-            <span class="remaining-projects__toggle-icon" aria-hidden="true">→</span>
-          </button>
+
+          <div class="remaining-projects__showcase-body">
+            <div class="remaining-projects__showcase-copy">
+              <p class="remaining-projects__showcase-kicker font-fira">
+                // ARCHIVO INTERACTIVO · FICHAS TÉCNICAS
+              </p>
+              <p class="remaining-projects__showcase-title font-fira">
+                {showcaseTitle}
+              </p>
+              <p class="remaining-projects__invite-bar-copy font-fira">{invite}</p>
+
+              <div class="remaining-projects__showcase-actions">
+                <button
+                  type="button"
+                  id="projects-all-toggle"
+                  class="remaining-projects__toggle font-fira"
+                  aria-expanded="false"
+                  aria-controls="projects-all-panel"
+                >
+                  <span class="remaining-projects__toggle-cmd" aria-hidden="true">&gt;_</span>
+                  <span class="remaining-projects__toggle-label" data-toggle-label>Ver todos los proyectos</span>
+                  <span class="remaining-projects__toggle-count" aria-hidden="true">{count}</span>
+                  <span class="remaining-projects__toggle-icon" aria-hidden="true">→</span>
+                </button>
+
+                <ul class="remaining-projects__showcase-tags font-fira" aria-hidden="true">
+                  <li>Web</li>
+                  <li>Móvil</li>
+                  <li>Plataformas</li>
+                </ul>
+              </div>
+            </div>
+
+            {
+              deckProjects.length > 0 && (
+                <div
+                  class="remaining-projects__deck"
+                  data-projects-deck
+                  aria-hidden="true"
+                >
+                  <div class="remaining-projects__deck-rings"></div>
+                  <div class="remaining-projects__deck-stack">
+                    {deckProjects.map((project, index) => (
+                      <div
+                        class="remaining-projects__preview-card"
+                        data-deck-slot={index}
+                      >
+                        <div class="remaining-projects__preview-chrome font-fira">
+                          <span class="experience-doc__dots"></span>
+                          <span>{project.route || `/proyecto-0${index + 1}`}</span>
+                        </div>
+                        <img src={project.image} alt="" loading="lazy" decoding="async" />
+                      </div>
+                    ))}
+                  </div>
+                  <span class="remaining-projects__deck-pill font-fira">
+                    <span class="remaining-projects__pulse"></span>
+                    <span data-deck-pill-label>Click para desplegar archivo</span>
+                  </span>
+                </div>
+              )
+            }
+          </div>
         </div>
       )
     }
@@ -76,48 +137,50 @@ const invite = restOnly
       class="remaining-projects__panel"
       hidden={catalog && !standalone}
     >
-      <div class="remaining-projects__filters projects-ascent__filters" role="tablist" aria-label="Filtrar todos los proyectos por tipo">
-        <button type="button" class="projects-ascent__filter is-active" data-filter="todos" role="tab" aria-selected="true">Todos</button>
-        <button type="button" class="projects-ascent__filter" data-filter="movil" role="tab" aria-selected="false">Móvil</button>
-        <button type="button" class="projects-ascent__filter" data-filter="web" role="tab" aria-selected="false">Web</button>
-        <button type="button" class="projects-ascent__filter" data-filter="plataforma" role="tab" aria-selected="false">Plataforma</button>
-      </div>
+      <div class="remaining-projects__panel-inner">
+        <div class="remaining-projects__filters projects-ascent__filters" role="tablist" aria-label="Filtrar todos los proyectos por tipo">
+          <button type="button" class="projects-ascent__filter is-active" data-filter="todos" role="tab" aria-selected="true">Todos</button>
+          <button type="button" class="projects-ascent__filter" data-filter="movil" role="tab" aria-selected="false">Móvil</button>
+          <button type="button" class="projects-ascent__filter" data-filter="web" role="tab" aria-selected="false">Web</button>
+          <button type="button" class="projects-ascent__filter" data-filter="plataforma" role="tab" aria-selected="false">Plataforma</button>
+        </div>
 
-      <p class="remaining-projects__empty font-fira" data-projects-empty hidden>
-        No hay proyectos en esta categoría.
-      </p>
+        <p class="remaining-projects__empty font-fira" data-projects-empty hidden>
+          No hay proyectos en esta categoría.
+        </p>
 
-      <div class="remaining-projects__grid">
-        {
-          projects.map((project) => (
-            <article class="remaining-project" {...projectAttributes(project)}>
-              {
-                project.image && (
-                  <div class="remaining-project__media">
-                    <img src={project.image} alt={project.imageAlt} loading="lazy" decoding="async" />
-                  </div>
-                )
-              }
-              <div class="remaining-project__body">
-                <p class="remaining-project__meta font-fira">
-                  {[project.category, project.period].filter(Boolean).join(" · ")}
-                </p>
-                <h3 class="font-fira">{project.title}</h3>
-                <p class="remaining-project__desc font-fira">{project.desc || project.text}</p>
+        <div class="remaining-projects__grid">
+          {
+            projects.map((project) => (
+              <article class="remaining-project" {...projectAttributes(project)}>
                 {
-                  project.stack.length > 0 && (
-                    <ul class="project-case__stack font-fira" aria-label="Tecnologías del proyecto">
-                      {project.stack.map((item) => <TechChip name={item} />)}
-                    </ul>
+                  project.image && (
+                    <div class="remaining-project__media">
+                      <img src={project.image} alt={project.imageAlt} loading="lazy" decoding="async" />
+                    </div>
                   )
                 }
-                <button type="button" class="project-detail__link font-fira remaining-project__open" data-open-project>
-                  Ver información completa
-                </button>
-              </div>
-            </article>
-          ))
-        }
+                <div class="remaining-project__body">
+                  <p class="remaining-project__meta font-fira">
+                    {[project.category, project.period].filter(Boolean).join(" · ")}
+                  </p>
+                  <h3 class="font-fira">{project.title}</h3>
+                  <p class="remaining-project__desc font-fira">{project.desc || project.text}</p>
+                  {
+                    project.stack.length > 0 && (
+                      <ul class="project-case__stack font-fira" aria-label="Tecnologías del proyecto">
+                        {project.stack.map((item) => <TechChip name={item} />)}
+                      </ul>
+                    )
+                  }
+                  <button type="button" class="project-detail__link font-fira remaining-project__open" data-open-project>
+                    Ver información completa
+                  </button>
+                </div>
+              </article>
+            ))
+          }
+        </div>
       </div>
     </div>
   </div>

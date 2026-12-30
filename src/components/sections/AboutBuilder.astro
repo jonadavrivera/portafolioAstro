@@ -37,7 +37,7 @@ import BrowserChrome from "../layout/BrowserChrome.astro";
           <span class="corner-handle -bottom-[3px] -left-[3px]"></span>
           <span class="corner-handle -bottom-[3px] -right-[3px]"></span>
 
-          <div id="artboard-dimension" class="wf-guide-layer hidden sm:flex items-center justify-between font-jetbrains text-[9.5px] text-zinc-500 mb-6 pb-2 border-b border-white/[0.06] select-none">
+          <div id="artboard-dimension" class="wf-guide-layer hidden sm:flex items-center justify-between font-jetbrains text-[0.875rem] text-zinc-500 mb-6 pb-2 border-b border-white/[0.06] select-none">
             <span>CONTAINER · max-w: 1152px · gap: 40px</span>
             <span id="live-css-readout" class="text-zinc-300">display: grid; grid-template-columns: 4fr 8fr;</span>
           </div>
@@ -56,7 +56,7 @@ import BrowserChrome from "../layout/BrowserChrome.astro";
                     <line x1="50" y1="0" x2="50" y2="100" stroke="rgba(255,255,255,0.16)" stroke-width="0.5" stroke-dasharray="2 2" />
                     <circle cx="50" cy="50" r="34" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="0.5" stroke-dasharray="2 2" />
                   </svg>
-                  <div class="wf-guide-layer absolute inset-0 flex flex-col items-center justify-center font-jetbrains text-[9px] tracking-[0.2em] uppercase text-zinc-500 pointer-events-none">
+                  <div class="wf-guide-layer absolute inset-0 flex flex-col items-center justify-center font-jetbrains text-[1rem] tracking-[0.2em] uppercase text-zinc-500 pointer-events-none">
                     <span>IMG · 1:1</span>
                   </div>
                   <div id="portrait-scanbar"></div>
@@ -132,7 +132,7 @@ import BrowserChrome from "../layout/BrowserChrome.astro";
 
       <div
         id="nav-toast"
-        class="absolute bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg bg-[#0c0c10]/95 border border-white/20 backdrop-blur-md font-jetbrains text-[11px] text-zinc-200 opacity-0 pointer-events-none transition-all duration-300 max-w-[90%] text-center"
+        class="absolute bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg bg-[#0c0c10]/95 border border-white/20 backdrop-blur-md font-jetbrains text-[1rem] text-zinc-200 opacity-0 pointer-events-none transition-all duration-300 max-w-[90%] text-center"
         role="status"
         aria-live="polite"
       ></div>
