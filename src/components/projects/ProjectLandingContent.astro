@@ -1,18 +1,30 @@
 ---
-import type { Project, ProjectTemplate } from "../../data/projects";
+import { projects as defaultProjects, type Project, type ProjectTemplate } from "../../data/projects";
 import { sanitizeDescription } from "../../utils/rich-description.mjs";
 import { resolveTech, techMonogram } from "../../utils/tech-lookup";
-import { getProjectHref, resolveProjectTheme } from "../../utils/project-routing";
+import {
+  getCatalogOrderedProjects,
+  getProjectHref,
+  resolveProjectTheme,
+} from "../../utils/project-routing";
 
 interface Props {
   project: Project;
   template: ProjectTemplate;
+  allProjects?: Project[];
   nextProject?: Project;
   prevProject?: Project;
   embedded?: boolean;
 }
 
-const { project, template, nextProject, prevProject, embedded = false } = Astro.props;
+const {
+  project,
+  template,
+  allProjects,
+  nextProject,
+  prevProject,
+  embedded = false,
+} = Astro.props;
 
 const metrics = (project.metrics ?? []).filter((m) => m.value || m.label);
 const summary = project.summary;
@@ -43,7 +55,58 @@ const techEntries = allTechNames.map((name) => {
   return { name, resolved, role };
 });
 
-const nextTheme = nextProject ? resolveProjectTheme(nextProject) : null;
+const projectList =
+  allProjects && allProjects.length > 0
+    ? allProjects
+    : getCatalogOrderedProjects(defaultProjects);
+const currentIdx = Math.max(
+  0,
+  projectList.findIndex((item) => item.id === project.id),
+);
+const totalCount = projectList.length;
+const currentPad = String(currentIdx + 1).padStart(2, "0");
+const totalPad = String(totalCount).padStart(2, "0");
+
+const otherEntries =
+  totalCount > 1
+    ? Array.from({ length: totalCount - 1 }, (_, offset) => {
+        const listIndex = (currentIdx + 1 + offset) % totalCount;
+        const item = projectList[listIndex];
+        const isNext = nextProject ? item.id === nextProject.id : offset === 0;
+        const isPrev =
+          !isNext &&
+          totalCount > 2 &&
+          (prevProject ? item.id === prevProject.id : offset === totalCount - 2);
+        return {
+          item,
+          orderNumber: String(listIndex + 1).padStart(2, "0"),
+          isNext,
+          isPrev,
+          cardTheme: resolveProjectTheme(item),
+        };
+      })
+    : [];
+
+const INITIAL_VISIBLE_LIMIT = 6;
+const hasOverflowOthers = otherEntries.length > INITIAL_VISIBLE_LIMIT;
+
+const FILTER_LABELS: Record<string, string> = {
+  web: "Web",
+  movil: "Móvil",
+  plataforma: "Plataforma",
+};
+
+const categoryCounts = new Map<string, number>();
+for (const { item } of otherEntries) {
+  if (item.filter) {
+    categoryCounts.set(item.filter, (categoryCounts.get(item.filter) || 0) + 1);
+  }
+}
+const filterTabs = Array.from(categoryCounts.entries()).map(([key, count]) => ({
+  key,
+  label: FILTER_LABELS[key] || key,
+  count,
+}));
 ---
 
 <div class="pj-sections">
@@ -401,42 +464,172 @@ const nextTheme = nextProject ? resolveProjectTheme(nextProject) : null;
     )
   }
 
-  <section class="pj-section pj-section--next" aria-label="Continuar explorando proyectos">
+  <section
+    class="pj-section pj-section--next"
+    aria-labelledby={embedded ? undefined : "explorar-proyectos-title"}
+    data-more-projects
+  >
     <div class="pj-container">
-      <div class="pj-next-grid">
+      <div class="pj-wf-box pj-wf-panel pj-next-panel">
+        <div class="pj-wf-outline" aria-hidden="true"></div>
+        <span class="pj-wf-tag" aria-hidden="true">&lt;nav class="projects-explorer"&gt;</span>
+        <span class="pj-corner pj-corner--tl" aria-hidden="true"></span>
+        <span class="pj-corner pj-corner--tr" aria-hidden="true"></span>
+        <span class="pj-corner pj-corner--bl" aria-hidden="true"></span>
+        <span class="pj-corner pj-corner--br" aria-hidden="true"></span>
+
         {
-          nextProject && (
-            <a
-              href={getProjectHref(nextProject)}
-              class="pj-next-card pj-wf-box"
-              data-modal-project-id={embedded ? nextProject.id : undefined}
-              style={
-                nextTheme
-                  ? `--next-accent:${nextTheme.accent};--next-accent-2:${nextTheme.accentSecondary}`
-                  : undefined
-              }
-              data-reveal
-            >
-              <span class="pj-wf-tag" aria-hidden="true">&lt;a rel="next" href="{getProjectHref(nextProject)}"&gt;</span>
-              <div class="pj-next-card__copy">
-                <span class="pj-kicker">// SIGUIENTE PROYECTO →</span>
-                <h2>{nextProject.title}</h2>
-                <p>{nextProject.tagline || nextProject.text || nextProject.desc}</p>
-                <span class="pj-next-card__meta">
-                  {[nextProject.category, nextProject.period].filter(Boolean).join(" · ")}
-                </span>
+          otherEntries.length > 0 && (
+            <>
+              <div class="pj-next-top" data-reveal>
+                <header class="pj-section-head pj-next-head">
+                  <p class="pj-kicker">
+                    // EXPLORAR PROYECTOS · CASO {currentPad} DE {totalPad}
+                  </p>
+                  <h2 id={embedded ? undefined : "explorar-proyectos-title"} class="pj-section-title">
+                    CONTINÚA RECORRIENDO OTROS DESARROLLOS
+                  </h2>
+                  <p class="pj-section-lead">
+                    {embedded
+                      ? "Cambia directamente a cualquier proyecto sin salir de esta vista o avanza en orden."
+                      : "Salta directamente al caso de estudio que te interese o avanza en secuencia."}
+                  </p>
+                </header>
+
+                <div class="pj-next-quick" role="group" aria-label="Navegación secuencial entre proyectos">
+                  {prevProject && totalCount > 2 && (
+                    <a
+                      href={getProjectHref(prevProject)}
+                      class="pj-btn pj-btn--ghost pj-next-quick__btn"
+                      rel="prev"
+                      data-modal-project-id={embedded ? prevProject.id : undefined}
+                    >
+                      <span aria-hidden="true">←</span>
+                      <span>Anterior: {prevProject.shortTitle || prevProject.title}</span>
+                    </a>
+                  )}
+                  {nextProject && (
+                    <a
+                      href={getProjectHref(nextProject)}
+                      class="pj-btn pj-btn--primary pj-next-quick__btn"
+                      rel="next"
+                      data-modal-project-id={embedded ? nextProject.id : undefined}
+                    >
+                      <span>Siguiente: {nextProject.shortTitle || nextProject.title}</span>
+                      <span aria-hidden="true">→</span>
+                    </a>
+                  )}
+                </div>
               </div>
-              {nextProject.image && (
-                <div class="pj-next-card__media">
-                  <img
-                    src={nextProject.image}
-                    alt={nextProject.imageAlt || nextProject.title}
-                    loading="lazy"
-                    decoding="async"
-                  />
+
+              {filterTabs.length > 1 && (
+                <div
+                  class="pj-next-filters"
+                  role="group"
+                  aria-label="Filtrar otros proyectos por categoría"
+                  data-reveal
+                >
+                  <button
+                    type="button"
+                    class="pj-filter-btn is-active"
+                    data-more-filter="todos"
+                    aria-pressed="true"
+                  >
+                    Todos ({otherEntries.length})
+                  </button>
+                  {filterTabs.map((tab) => (
+                    <button
+                      type="button"
+                      class="pj-filter-btn"
+                      data-more-filter={tab.key}
+                      aria-pressed="false"
+                    >
+                      {tab.label} ({tab.count})
+                    </button>
+                  ))}
                 </div>
               )}
-            </a>
+
+              <ul class="pj-more-grid" role="list" data-stagger-group>
+                {otherEntries.map(({ item, orderNumber, isNext, isPrev, cardTheme }, idx) => (
+                  <li
+                    class="pj-more-grid__item"
+                    data-more-card={item.filter}
+                    data-more-overflow={idx >= INITIAL_VISIBLE_LIMIT ? "true" : undefined}
+                    hidden={idx >= INITIAL_VISIBLE_LIMIT}
+                    data-stagger-item
+                  >
+                    <article
+                      class:list={["pj-more-card", { "is-next": isNext }]}
+                      style={`--card-accent:${cardTheme.accent};--card-accent-2:${cardTheme.accentSecondary}`}
+                    >
+                      {item.image && (
+                        <img
+                          class="pj-more-card__img"
+                          src={item.image}
+                          alt={item.imageAlt || item.title}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      )}
+                      <header class="pj-more-card__header">
+                        <div class="pj-more-card__badges">
+                          <span class:list={["pj-more-card__badge", { "is-highlight": isNext }]}>
+                            {isNext ? "Siguiente →" : isPrev ? "← Anterior" : `#${orderNumber}`}
+                          </span>
+                          <span class="pj-more-card__meta">
+                            {[item.category, item.period].filter(Boolean).join(" · ")}
+                          </span>
+                        </div>
+                        <h3 class="pj-more-card__title">
+                          <a
+                            href={getProjectHref(item)}
+                            class="pj-more-card__link"
+                            rel={isNext ? "next" : isPrev ? "prev" : undefined}
+                            data-modal-project-id={embedded ? item.id : undefined}
+                          >
+                            {item.title}
+                          </a>
+                        </h3>
+                      </header>
+                      <p class="pj-more-card__desc">{item.text || item.tagline || item.desc}</p>
+                      <footer class="pj-more-card__footer">
+                        {item.stack.length > 0 && (
+                          <ul
+                            class="pj-more-card__stack"
+                            role="list"
+                            aria-label={`Tecnologías de ${item.shortTitle || item.title}`}
+                          >
+                            {item.stack.slice(0, 3).map((tech) => (
+                              <li>{tech}</li>
+                            ))}
+                            {item.stack.length > 3 && <li>+{item.stack.length - 3}</li>}
+                          </ul>
+                        )}
+                        <span class="pj-more-card__cta" aria-hidden="true">
+                          Ver caso →
+                        </span>
+                      </footer>
+                    </article>
+                  </li>
+                ))}
+              </ul>
+
+              {hasOverflowOthers && (
+                <div class="pj-more-expand" data-more-expand-wrap>
+                  <button
+                    type="button"
+                    class="pj-btn pj-btn--ghost"
+                    data-more-expand
+                    data-total-count={otherEntries.length}
+                    data-limit-count={INITIAL_VISIBLE_LIMIT}
+                    aria-expanded="false"
+                  >
+                    Mostrar los {otherEntries.length} proyectos
+                  </button>
+                </div>
+              )}
+            </>
           )
         }
 
@@ -448,19 +641,8 @@ const nextTheme = nextProject ? resolveProjectTheme(nextProject) : null;
               </button>
             )
           }
-          {
-            prevProject && (
-              <a
-                href={getProjectHref(prevProject)}
-                class="pj-btn pj-btn--ghost"
-                data-modal-project-id={embedded ? prevProject.id : undefined}
-              >
-                ← Anterior: {prevProject.shortTitle || prevProject.title}
-              </a>
-            )
-          }
           <a href="/proyectos" class="pj-btn pj-btn--ghost">
-            Ver catálogo /proyectos
+            Ver catálogo completo /proyectos
           </a>
           <button type="button" class="pj-btn pj-btn--primary" data-contact-open>
             ¿Hablamos del siguiente proyecto? ↗

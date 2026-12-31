@@ -257,7 +257,6 @@ export function initProjectsGallery() {
   const caseSwitchPills = caseStudy
     ? Array.from(caseStudy.querySelectorAll("[data-modal-switch]"))
     : [];
-  const caseOpenFull = document.getElementById("project-case-open-full");
   const caseLandingScroll = document.getElementById("project-case-landing-scroll");
   const caseLandingMount = document.getElementById("project-case-landing-mount");
   const modalLightbox = document.getElementById("pj-modal-lightbox");
@@ -592,7 +591,6 @@ export function initProjectsGallery() {
     const idx = Number(tpl.dataset.projectIndex || 0);
 
     if (ui.caseRoute) ui.caseRoute.textContent = href;
-    if (caseOpenFull) caseOpenFull.setAttribute("href", href);
     if (caseDialog) caseDialog.setAttribute("aria-label", title);
     if (caseCounter) {
       caseCounter.textContent = `${pad(idx + 1)} / ${pad(templates.length)}`;

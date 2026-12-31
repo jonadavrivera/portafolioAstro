@@ -155,6 +155,7 @@ export function initAboutBuilder() {
       setBuildProgress: () => {
         applyPhaseUi(1, readingRatio());
       },
+      getBuildProgress: () => 1,
       kill: () => {},
       timeline: null,
     };
@@ -578,8 +579,9 @@ export function initAboutBuilder() {
 
     // Si vuelves a entrar mientras limpia, corta el teardown y deja el build listo
     if (!wasInteractive && nowInteractive) {
+      const wasTearingDown = Boolean(teardownTl);
       killTeardown();
-      if (buildTl.progress() > 0.02) {
+      if (wasTearingDown) {
         finishResetToStart();
       }
     }
@@ -613,5 +615,16 @@ export function initAboutBuilder() {
     buildTl.kill();
   }
 
-  return { refresh, kill, timeline: buildTl, setBuildProgress, cancelWheelSmooth };
+  function getBuildProgress() {
+    return buildTl.progress();
+  }
+
+  return {
+    refresh,
+    kill,
+    timeline: buildTl,
+    setBuildProgress,
+    getBuildProgress,
+    cancelWheelSmooth,
+  };
 }

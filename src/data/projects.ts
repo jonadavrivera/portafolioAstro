@@ -90,6 +90,8 @@ export interface Project {
   current?: boolean;
   /** Los proyectos sin este campo se muestran como destacados. */
   featured?: boolean;
+  /** Prioridad de ordenamiento: entre mayor sea el número, más arriba se muestra. */
+  priority?: number;
   /** Plantilla visual para la landing page dedicada del proyecto. */
   template?: ProjectTemplate;
   /** Paleta de colores personalizada del proyecto. */

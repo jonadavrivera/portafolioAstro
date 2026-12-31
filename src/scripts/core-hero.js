@@ -753,11 +753,12 @@ gsap.registerPlugin(ScrollTrigger);
               if (!macWindow.classList.contains('is-interactive')) {
                 macWindow.classList.add('is-interactive');
                 const macBody = document.getElementById('mac-body');
-                if (macBody) macBody.scrollTop = 0;
+                if (macBody && !window.__restoringPortfolioSection) macBody.scrollTop = 0;
                 requestAnimationFrame(() => ScrollTrigger.refresh());
               }
               pauseHeroLoop();
             } else if (macWindow.classList.contains('is-interactive')) {
+              if (window.__restoringPortfolioSection) return;
               macWindow.classList.remove('is-interactive');
               const macBody = document.getElementById('mac-body');
               if (macBody) macBody.scrollTop = 0;
@@ -1120,6 +1121,45 @@ gsap.registerPlugin(ScrollTrigger);
 
         renderer.render(scene, camera);
       }
+
+      function syncScrubEnd() {
+        scrollProgress = 1;
+        tl.progress(1);
+        const st = tl.scrollTrigger;
+        if (st) {
+          st.update();
+          const scrubTween = st.getTween?.();
+          if (scrubTween) scrubTween.totalProgress(1);
+        }
+      }
+
+      function jumpToMacWindow() {
+        const pageEnd = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        window.scrollTo(0, pageEnd);
+        if (window.__portfolioLenis) {
+          window.__portfolioLenis.scrollTo(pageEnd, { immediate: true, force: true });
+        }
+        syncScrubEnd();
+        if (macWindow) {
+          gsap.set(macWindow, { opacity: 1, scale: 1 });
+          macWindow.classList.add('is-interactive', 'is-covered');
+        }
+        gsap.set('#hero-content', { opacity: 0, y: -36 });
+        gsap.set('#core-flash-overlay', { opacity: 0 });
+        if (phaseIndicator) gsap.set(phaseIndicator, { opacity: 0 });
+        if (devtoolsHud) gsap.set(devtoolsHud, { opacity: 0 });
+        if (bundlerLog) gsap.set(bundlerLog, { opacity: 0 });
+        if (phaseLabel) phaseLabel.textContent = '04 / 04 · 200 OK // RENDERED';
+        if (logLine1) logLine1.textContent = '> HTTP/3 200 OK (FCP)';
+        if (logLine2) logLine2.textContent = '> mounted ~/system/bio.md';
+        if (logLine3) logLine3.textContent = '> 28 modules ready.';
+        pauseHeroLoop();
+      }
+
+      window.__coreHero = {
+        jumpToMacWindow,
+        syncScrubEnd,
+      };
 
       requestAnimationFrame(animate);
 

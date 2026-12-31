@@ -156,6 +156,36 @@ export function getProjectHref(project: Pick<Project, "id" | "route">): string {
   return `/proyectos/${getProjectSlug(project)}`;
 }
 
+export function getProjectPriority(project: Pick<Project, "priority">): number {
+  return typeof project.priority === "number" && Number.isFinite(project.priority)
+    ? project.priority
+    : 0;
+}
+
+export function sortProjectsByPriority<T extends Pick<Project, "priority">>(
+  items: readonly T[],
+): T[] {
+  return [...items].sort((a, b) => getProjectPriority(b) - getProjectPriority(a));
+}
+
+export function getFeaturedProjects(items: readonly Project[]): Project[] {
+  return sortProjectsByPriority(items.filter((project) => project.featured !== false));
+}
+
+export function getRemainingProjects(items: readonly Project[]): Project[] {
+  return sortProjectsByPriority(items.filter((project) => project.featured === false));
+}
+
+/** Orden del catálogo (/proyectos): primero destacados por prioridad, luego los demás por prioridad. */
+export function getCatalogOrderedProjects(items: readonly Project[]): Project[] {
+  return [...getFeaturedProjects(items), ...getRemainingProjects(items)];
+}
+
+/** Orden de "Todos los proyectos" en Home: primero los no destacados por prioridad y hasta abajo los principales. */
+export function getHomeAllProjects(items: readonly Project[]): Project[] {
+  return [...getRemainingProjects(items), ...getFeaturedProjects(items)];
+}
+
 export function getProjectTemplate(project: Pick<Project, "template">): ProjectTemplate {
   const valid: ProjectTemplate[] = ["editorial", "showcase", "blueprint", "immersive"];
   return project.template && valid.includes(project.template) ? project.template : "editorial";

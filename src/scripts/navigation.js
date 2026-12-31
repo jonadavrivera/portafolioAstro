@@ -45,6 +45,25 @@ function scrollPageTo(target, duration = 1.15) {
   });
 }
 
+export function getMacSectionScrollTop(selector) {
+  const macBody = document.getElementById("mac-body");
+  if (!macBody) return 0;
+
+  if (!selector || selector === "#sobre-mi" || selector === "#inicio") {
+    return 0;
+  }
+
+  const target = document.querySelector(selector);
+  if (!target || !macBody.contains(target)) return 0;
+
+  const bodyRect = macBody.getBoundingClientRect();
+  const targetRect = target.getBoundingClientRect();
+  const offset = selector === "#proyectos" ? 0 : 24;
+  const rawTop = macBody.scrollTop + (targetRect.top - bodyRect.top) - offset;
+  const maxTop = Math.max(0, macBody.scrollHeight - macBody.clientHeight);
+  return Math.max(0, Math.min(maxTop, rawTop));
+}
+
 function scrollMacTo(selector) {
   const gsap = window.gsap;
   const ScrollToPlugin = window.ScrollToPlugin;
@@ -70,19 +89,17 @@ function scrollMacTo(selector) {
   const target = document.querySelector(selector);
   if (!target || !macBody.contains(target)) return;
 
-  const bodyRect = macBody.getBoundingClientRect();
-  const targetRect = target.getBoundingClientRect();
-  const nextTop = macBody.scrollTop + (targetRect.top - bodyRect.top) - 24;
+  const nextTop = getMacSectionScrollTop(selector);
 
   if (gsap && ScrollToPlugin) {
     gsap.registerPlugin(ScrollToPlugin);
     gsap.to(macBody, {
       duration: 0.95,
       ease: "power3.inOut",
-      scrollTo: { y: Math.max(0, nextTop), autoKill: true },
+      scrollTo: { y: nextTop, autoKill: true },
     });
   } else {
-    macBody.scrollTo({ top: Math.max(0, nextTop), behavior: "smooth" });
+    macBody.scrollTo({ top: nextTop, behavior: "smooth" });
   }
 }
 

@@ -310,6 +310,81 @@ export function initProjectScope(scope, options = {}) {
     cleanups.push(() => btn.removeEventListener("click", onCopy));
   });
 
+  // Multi-project explorer filtering & overflow toggle inside project detail
+  const moreSection = scope.querySelector("[data-more-projects]");
+  if (moreSection) {
+    const moreFilterBtns = Array.from(moreSection.querySelectorAll("[data-more-filter]"));
+    const moreCards = Array.from(moreSection.querySelectorAll("[data-more-card]"));
+    const expandBtn = moreSection.querySelector("[data-more-expand]");
+    const expandWrap = moreSection.querySelector("[data-more-expand-wrap]");
+    let currentMoreFilter = "todos";
+    let expandedAll = false;
+
+    const applyMoreState = (animate = false) => {
+      const shown = [];
+      moreCards.forEach((card) => {
+        const matchesFilter =
+          currentMoreFilter === "todos" || card.dataset.moreCard === currentMoreFilter;
+        const hiddenByLimit =
+          currentMoreFilter === "todos" &&
+          !expandedAll &&
+          card.dataset.moreOverflow === "true";
+        const visible = matchesFilter && !hiddenByLimit;
+        card.hidden = !visible;
+        if (visible) shown.push(card);
+      });
+
+      if (expandWrap && expandBtn) {
+        expandWrap.hidden = currentMoreFilter !== "todos";
+        const total = expandBtn.dataset.totalCount || String(moreCards.length);
+        expandBtn.setAttribute("aria-expanded", String(expandedAll));
+        expandBtn.textContent = expandedAll
+          ? "Mostrar menos proyectos"
+          : `Mostrar los ${total} proyectos`;
+      }
+
+      if (animate && !reduceMotion && shown.length) {
+        gsap.fromTo(
+          shown,
+          { y: 10, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.34,
+            stagger: 0.04,
+            ease: "power2.out",
+            clearProps: "transform,opacity",
+          },
+        );
+      }
+    };
+
+    moreFilterBtns.forEach((btn) => {
+      const onFilter = () => {
+        const nextFilter = btn.dataset.moreFilter || "todos";
+        if (nextFilter === currentMoreFilter) return;
+        currentMoreFilter = nextFilter;
+        moreFilterBtns.forEach((item) => {
+          const active = item === btn;
+          item.classList.toggle("is-active", active);
+          item.setAttribute("aria-pressed", String(active));
+        });
+        applyMoreState(true);
+      };
+      btn.addEventListener("click", onFilter);
+      cleanups.push(() => btn.removeEventListener("click", onFilter));
+    });
+
+    if (expandBtn) {
+      const onExpand = () => {
+        expandedAll = !expandedAll;
+        applyMoreState(true);
+      };
+      expandBtn.addEventListener("click", onExpand);
+      cleanups.push(() => expandBtn.removeEventListener("click", onExpand));
+    }
+  }
+
   // Archive category filtering (/proyectos)
   const filterButtons = Array.from(scope.querySelectorAll("[data-archive-filter]"));
   const archiveCards = Array.from(scope.querySelectorAll("[data-archive-card]"));

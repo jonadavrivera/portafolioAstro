@@ -6,8 +6,10 @@ import {
   SITE_URL,
   getContrastingHex,
   getProjectHref,
+  getProjectPriority,
   getProjectTemplate,
   resolveProjectTheme,
+  sortProjectsByPriority,
 } from "../utils/project-routing.ts";
 
 let richEditor = null;
@@ -192,12 +194,23 @@ function changed() {
   const heading = editor.querySelector(".editor-header h1");
   if (heading && selected[tab]) heading.textContent = itemTitle(selected[tab]);
   if (tab === "projects" && selected.projects) {
+    const item = selected.projects;
     const routeBtn = editor.querySelector("[data-project-route-link]");
     if (routeBtn) {
-      const href = getProjectHref(selected.projects);
+      const href = getProjectHref(item);
       routeBtn.href = href;
       routeBtn.textContent = `Ver ${href} ↗`;
     }
+    const group = state.projects.filter(
+      (p) =>
+        (p.featured !== false) === (item.featured !== false) &&
+        getProjectPriority(p) === getProjectPriority(item),
+    );
+    const idx = group.indexOf(item);
+    const upBtn = editor.querySelector('[data-move-dir="-1"]');
+    const downBtn = editor.querySelector('[data-move-dir="1"]');
+    if (upBtn) upBtn.disabled = idx <= 0;
+    if (downBtn) downBtn.disabled = idx < 0 || idx >= group.length - 1;
   }
 }
 
@@ -228,6 +241,7 @@ function field(obj, key, label, options = {}) {
       value,
       placeholder: options.placeholder,
       list: options.list,
+      step: options.step,
     });
   }
 
@@ -476,7 +490,7 @@ function renderSidebar() {
                 ),
                 el("span", { class: "sidebar-pill" }, templateBadges[getProjectTemplate(item)] || "Editorial"),
               ),
-              el("small", {}, getProjectHref(item)),
+              el("small", {}, `${getProjectHref(item)} · Prioridad: ${getProjectPriority(item)}`),
             ]
           : [
               el("span", {}, itemTitle(item)),
@@ -507,8 +521,8 @@ function renderSidebar() {
   };
 
   if (tab === "projects") {
-    const featured = state.projects.filter((p) => p.featured !== false);
-    const rest = state.projects.filter((p) => p.featured === false);
+    const featured = sortProjectsByPriority(state.projects.filter((p) => p.featured !== false));
+    const rest = sortProjectsByPriority(state.projects.filter((p) => p.featured === false));
     sidebar.append(el("h2", { class: "group-title" }, `Proyectos destacados (${featured.length})`));
     addList(featured);
     sidebar.append(el("h2", { class: "group-title" }, `Proyectos restantes (${rest.length})`));
@@ -554,6 +568,7 @@ function addProject(featured) {
     text: "",
     learnShort: "",
     featured,
+    priority: 0,
     template: "editorial",
     theme: { ...preset.theme },
     tagline: "",
@@ -614,7 +629,9 @@ function editorHeader(item) {
   const list = state[tab];
   const sameGroup =
     tab === "projects"
-      ? (p) => (p.featured !== false) === (item.featured !== false)
+      ? (p) =>
+          (p.featured !== false) === (item.featured !== false) &&
+          getProjectPriority(p) === getProjectPriority(item)
       : () => true;
   const group = list.filter(sameGroup);
   const index = group.indexOf(item);
@@ -644,10 +661,12 @@ function editorHeader(item) {
       button("↑ Subir", () => move(list, item, -1, sameGroup), "secondary", {
         disabled: index <= 0,
         "aria-label": "Mover elemento hacia arriba",
+        "data-move-dir": "-1",
       }),
       button("↓ Bajar", () => move(list, item, 1, sameGroup), "secondary", {
         disabled: index < 0 || index >= group.length - 1,
         "aria-label": "Mover elemento hacia abajo",
+        "data-move-dir": "1",
       }),
       button(
         "Eliminar",
@@ -1721,6 +1740,23 @@ function renderProject(p) {
           },
           after: () => renderEditor(true),
         }),
+        field(p, "priority", "Prioridad (orden)", {
+          type: "number",
+          step: "1",
+          placeholder: "0",
+          hint: "Entre mayor sea el número, más arriba se muestra (ej. 10 va antes que 5).",
+          set: (value) => {
+            const trimmed = String(value ?? "").trim();
+            if (trimmed === "") {
+              delete p.priority;
+              return;
+            }
+            const parsed = Number(trimmed);
+            if (Number.isFinite(parsed)) {
+              p.priority = parsed;
+            }
+          },
+        }),
         synced("id", "ID"),
         synced("route", "Ruta del proyecto", {
           placeholder: "/mi-proyecto",
@@ -1901,6 +1937,12 @@ function setBusy(busy) {
 
 function cleanProjectForSave(project) {
   const next = { ...project };
+  if (
+    next.priority !== undefined &&
+    (typeof next.priority !== "number" || !Number.isFinite(next.priority))
+  ) {
+    delete next.priority;
+  }
   if (Array.isArray(next.gallery)) {
     next.gallery = next.gallery.filter((item) => item?.src);
   }

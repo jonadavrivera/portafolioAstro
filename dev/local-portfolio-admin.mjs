@@ -221,6 +221,11 @@ function validate(data) {
         fail(`${label} · ${key}: se esperaba un valor booleano.`);
       }
     }
+    if (project.priority !== undefined) {
+      if (typeof project.priority !== "number" || !Number.isFinite(project.priority)) {
+        fail(`${label} · prioridad: se esperaba un número válido.`);
+      }
+    }
     if (project.template !== undefined) {
       string(project.template, `${label} · plantilla`, true);
       if (!["editorial", "showcase", "blueprint", "immersive"].includes(project.template)) {
@@ -507,9 +512,14 @@ export function localPortfolioAdminPlugin({ root = defaultRoot } = {}) {
       );
     }
 
+    const getPriority = (project) =>
+      typeof project.priority === "number" && Number.isFinite(project.priority)
+        ? project.priority
+        : 0;
+    const byPriorityDesc = (a, b) => getPriority(b) - getPriority(a);
     const projects = [
-      ...body.projects.filter((project) => project.featured !== false),
-      ...body.projects.filter((project) => project.featured === false),
+      ...body.projects.filter((project) => project.featured !== false).sort(byPriorityDesc),
+      ...body.projects.filter((project) => project.featured === false).sort(byPriorityDesc),
     ];
     const next = {
       projects,

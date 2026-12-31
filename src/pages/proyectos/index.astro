@@ -5,15 +5,13 @@ import {
   DEFAULT_PROJECT_THEME,
   PROJECT_TEMPLATES,
   SITE_URL,
+  getCatalogOrderedProjects,
   getProjectHref,
   getProjectTemplate,
   resolveProjectTheme,
 } from "../../utils/project-routing";
 
-const ordered = [
-  ...projects.filter((project) => project.featured !== false),
-  ...projects.filter((project) => project.featured === false),
-];
+const ordered = getCatalogOrderedProjects(projects);
 
 const templateNames = new Map(PROJECT_TEMPLATES.map((t) => [t.id, t.badge]));
 const base = Astro.site?.toString().replace(/\/$/, "") || SITE_URL;

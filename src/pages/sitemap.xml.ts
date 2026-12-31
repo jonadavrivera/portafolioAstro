@@ -1,13 +1,14 @@
 import type { APIRoute } from "astro";
 import { projects } from "../data/projects";
-import { SITE_URL, getProjectHref } from "../utils/project-routing";
+import { SITE_URL, getCatalogOrderedProjects, getProjectHref } from "../utils/project-routing";
 
 export const GET: APIRoute = ({ site }) => {
   const base = (site?.toString() || SITE_URL).replace(/\/$/, "");
+  const ordered = getCatalogOrderedProjects(projects);
   const urls = [
     `${base}/`,
     `${base}/proyectos`,
-    ...projects.map((project) => `${base}${getProjectHref(project)}`),
+    ...ordered.map((project) => `${base}${getProjectHref(project)}`),
   ];
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>

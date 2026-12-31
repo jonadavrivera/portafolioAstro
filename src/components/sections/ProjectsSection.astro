@@ -1,13 +1,18 @@
 ---
 import { projects } from "../../data/projects";
-import { getProjectHref } from "../../utils/project-routing";
+import {
+  getFeaturedProjects,
+  getHomeAllProjects,
+  getProjectHref,
+  getRemainingProjects,
+} from "../../utils/project-routing";
 import ProjectPass from "../ui/ProjectPass.astro";
 import TechChip from "../ui/TechChip.astro";
 import RemainingProjects from "./RemainingProjects.astro";
 
-const featured = projects.filter((project) => project.featured !== false);
-const remaining = projects.filter((project) => project.featured === false);
-const catalog = remaining.length > 0 ? remaining : projects;
+const featured = getFeaturedProjects(projects);
+const remaining = getRemainingProjects(projects);
+const catalog = getHomeAllProjects(projects);
 const current = featured[0];
 const total = String(featured.length).padStart(2, "0");
 ---
@@ -80,7 +85,6 @@ const total = String(featured.length).padStart(2, "0");
     projects={catalog}
     standalone={!current}
     catalog={Boolean(current)}
-    restOnly={remaining.length > 0}
   />
 )}
 {projects.length === 0 && (

@@ -4,6 +4,7 @@ import { projects } from "../../data/projects";
 import ProjectHero from "../projects/ProjectHero.astro";
 import ProjectLandingContent from "../projects/ProjectLandingContent.astro";
 import {
+  getCatalogOrderedProjects,
   getContrastingHex,
   getProjectHref,
   getProjectSlug,
@@ -12,10 +13,7 @@ import {
   resolveProjectTheme,
 } from "../../utils/project-routing";
 
-const ordered = [
-  ...projects.filter((project) => project.featured !== false),
-  ...projects.filter((project) => project.featured === false),
-];
+const ordered = getCatalogOrderedProjects(projects);
 const current = ordered[0];
 const totalPad = String(ordered.length).padStart(2, "0");
 ---
@@ -65,15 +63,6 @@ const totalPad = String(ordered.length).padStart(2, "0");
                 </div>
               )
             }
-            <a
-              id="project-case-open-full"
-              class="project-case__open-full font-fira"
-              href={getProjectHref(current)}
-              title="Abrir en página completa"
-            >
-              <span>Abrir página</span>
-              <span aria-hidden="true">↗</span>
-            </a>
             <button type="button" id="project-case-close" class="project-case__close font-fira">
               <span aria-hidden="true">✕</span>
               <span>Cerrar</span>
@@ -161,6 +150,7 @@ const totalPad = String(ordered.length).padStart(2, "0");
                   <ProjectLandingContent
                     project={project}
                     template={template}
+                    allProjects={ordered}
                     prevProject={prevProject}
                     nextProject={nextProject}
                     embedded
